@@ -3429,6 +3429,38 @@ async function executeClear(mode, msg) {
   }
   toast(`🗑️ ${msg}`);
 }
+
+// ==================== [TỰ ĐỘNG ĐỒNG BỘ 60 GIÂY & HIỂN THỊ TÍN HIỆU TRỰC QUAN] ====================
+function ensureSyncStatusBadge() {
+  let el = document.getElementById("syncStatus");
+  if (!el) {
+    const targetArea = document.querySelector(".hero-header .pill-row")
+      || document.querySelector(".hero-header > div:last-child")
+      || document.querySelector(".hero-header");
+    if (targetArea) {
+      el = document.createElement("span");
+      el.id = "syncStatus";
+      el.className = "pill-box";
+      el.style.cssText = "padding:4px 10px;font-size:11px;font-weight:700;border-radius:99px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#10b981";
+      el.title = "Bấm để đồng bộ ngay lập tức";
+      el.onclick = () => syncSheet(false);
+      el.textContent = "● Sẵn sàng (Tự động 60s)";
+      targetArea.appendChild(el);
+    }
+  }
+  return el;
+}
+
+if (!window._autoSync60sTimer) {
+  window._autoSync60sTimer = setInterval(() => {
+    const deepOpen = document.getElementById("eventDeepModal")?.style.display === "flex";
+    const guideOpen = document.getElementById("lssGuideModal")?.style.display === "flex";
+    if (!document.hidden && !deepOpen && !guideOpen && typeof syncSheet === "function") {
+      syncSheet(true);
+    }
+  }, 60000);
+}
+
 // ==================== [KẾT THÚC JS 24/30] ====================
 
 
