@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Quality</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <!-- ==================== [BẮT ĐẦU HTML 1/6: HEADER KÍNH 3D & BỘ LỌC] ==================== -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TC01 • Hệ Thống Quản Lý Scrap Cost, IPPM & ISO Lean Six Sigma</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body class="light-theme">
+  <div class="app-wrap">
+    <!-- HERO HEADER KÍNH 3D -->
+    <header class="hero-header">
+      <div class="hero-deco-layer">
+        <div class="hero-ribbon"></div>
+        <div class="hero-cube-wrap">
+          <svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://w3.org">
+            <defs>
+              <linearGradient id="cubeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0e7ff" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#818cf8" stop-opacity="0.35"/>
+              </linearGradient>
+              <linearGradient id="cubeLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c7d2fe" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="cubeRight" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#312e81" stop-opacity="0.25"/>
+              </linearGradient>
+            </defs>
+            <polygon points="100,18 172,58 100,98 28,58" fill="url(#cubeTop)" stroke="rgba(255,255,255,0.65)" stroke-width="1.2"/>
+            <polygon points="28,58 100,98 100,180 28,140" fill="url(#cubeLeft)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>
+            <polygon points="172,58 100,98 100,180 172,140" fill="url(#cubeRight)" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+            <polygon points="100,52 142,76 100,100 58,76" fill="rgba(255,255,255,0.45)" stroke="rgba(255,255,255,0.8)" stroke-width="1"/>
+            <polygon points="58,76 100,100 100,148 58,124" fill="rgba(165,180,252,0.35)" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>
+            <polygon points="142,76 100,100 100,148 142,124" fill="rgba(99,102,241,0.45)" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="hero-top">
+        <div class="pill-box">
+          <div id="liveClock" class="pill-main">Đang tải thời gian...</div>
+          <div id="syncCountdown" class="pill-sub">Tự động đồng bộ 60s</div>
+        </div>
+
+        <div class="title-center">
+          <div id="greetText" class="greet-txt">Chào mừng, Quản Lý Chất Lượng</div>
+          <h1 class="main-title">🏭 HỆ THỐNG QUẢN LÝ SCRAP COST &amp; IPPM ⚡</h1>
+        </div>
+
+        <div class="hero-quote-box">
+          <div class="hero-quote-text">“Quality turns data<br>into zero defects.”</div>
+          <div class="hero-quote-line"></div>
+        </div>
+
+        <div class="pill-box">
+          <div id="weatherMain" class="pill-main">28°C • TP.HCM</div>
+          <div id="syncStatus" class="pill-sub">● Sẵn sàng dữ liệu</div>
+        </div>
+      </div>
+
+      <div class="hero-bar">
+        <nav class="nav-list">
+          <button class="nav-btn active" data-tab="scrap">📊 Scrap Cost</button>
+          <button class="nav-btn" data-tab="ippm">⚡ IPPM</button>
+          <button class="nav-btn" data-tab="kaizen">🎯 Kaizen &amp; 8D</button>
+          <button class="nav-btn" data-tab="lss">📐 Lean Six Sigma</button>
+          <button class="nav-btn" data-tab="iso">🏛️ ISO &amp; 8D Audit</button>
+          <button class="nav-btn" data-tab="upload">📤 Upload Data</button>
+          <button class="nav-btn" data-tab="admin">⚙️ Admin</button>
+        </nav>
+
+        <div class="filter-group">
+          <select id="selPriceMode" class="input-glass" title="Chế độ đơn giá tính Scrap">
+            <option value="SCRAP_WC">💲 Giá: Part + WC (Sheet Scrap)</option>
+            <option value="PRICE_ONLY">💲 Giá: Sheet Price</option>
+          </select>
+
+          <select id="selYear" class="input-glass" title="Chọn Năm">
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2027">2027</option>
+          </select>
+
+          <div id="msWrapMonth" class="ms-wrap"></div>
+          <div id="msWrapWeek" class="ms-wrap"></div>
+          <input id="selExactDate" type="date" class="input-glass" title="Lọc theo ngày cụ thể" />
+          <div id="msWrapProject" class="ms-wrap"></div>
+          <input id="selKeyword" type="text" class="input-glass" placeholder="🔎 Lọc Part / Lỗi / Máy..." />
+
+          <button id="btnResetFilter" class="btn-red">✖ Xóa lọc</button>
+          <button id="btnCopyReport" class="btn-cyan">📋 Báo Cáo</button>
+          <button id="btnThemeToggle" class="btn-theme-pill">
+            <span id="themeIcon">🌙</span><span id="themeLabel">Tối</span>
+          </button>
+          <button id="btnSyncNow" class="btn-emerald">🔄 Đồng Bộ</button>
+        </div>
+      </div>
+    </header>
+<!-- ==================== [KẾT THÚC HTML 1/6] ==================== -->
+<!-- ==================== [BẮT ĐẦU HTML 2/6: TAB SCRAP COST] ==================== -->
+    <main id="tab-scrap" class="tab-pane active">
+      <div class="dash-top-grid">
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🍩 Phân bổ Scrap Cost theo Dự án</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('donutProj')">ℹ️ Giải thích</button>
+          </div>
+          <div class="donut-box">
+            <canvas id="chartDonutProj"></canvas>
+            <div class="donut-mid"><strong id="donutTotal">$0</strong><span>Tổng</span></div>
+          </div>
+          <div id="donutLegend" class="legend-wrap"></div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📈 Xu hướng Doanh Thu &amp; Tỷ Lệ Scrap (%) Theo Tháng</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('trendMonth')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area"><canvas id="chartTrendMonth"></canvas></div>
+        </div>
+
+        <div id="allFactoryCard" class="card-glass all-kpi-hero clickable-kpi"></div>
+      </div>
+
+      <div id="proj5Grid" class="proj-5-grid"></div>
+
+      <div class="grid-1-row" style="margin-top:12px">
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📊 Pareto Chi Phí Scrap Theo Nguyên Nhân Lỗi ($ &amp; Tích Lũy %)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('paretoGeneral')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartScrapParetoReason"></canvas></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📦 Pareto Chi Phí Scrap Theo Mã Hàng - Top 10 Part ($ &amp; Tích Lũy %)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('paretoGeneral')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartScrapParetoPart"></canvas></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">🔥 Top Nguyên Nhân Gây Scrap Cao Nhất (Bấm để phân tích sâu)</div>
+          <div id="topReasonList" class="reason-list"></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">🏭 Phân Bổ Scrap Theo Công Đoạn (Work Cycle)</div>
+          <div class="chart-area" style="height:265px"><canvas id="chartScrapWc"></canvas></div>
+        </div>
+      </div>
+    </main>
+<!-- ==================== [KẾT THÚC HTML 2/6] ==================== -->
+<!-- ==================== [BẮT ĐẦU HTML 3/6: TAB IPPM] ==================== -->
+    <section id="tab-ippm" class="tab-pane">
+      <div class="card-glass" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-weight:700;font-size:13px">🎯 Điều kiện tính IPPM:</span>
+          <select id="selIppmMode" class="input-glass" style="font-weight:700">
+            <option value="ALL_WC">1️⃣ Tất cả công đoạn: Tổng NG / (Good + NG)</option>
+            <option value="EOL_ONLY">2️⃣ Chỉ trạm EOL (FA100003 / Quality check): NG / (Good + NG) tại trạm</option>
+          </select>
+        </div>
+        <div id="ippmModeDesc" class="pill-sub">Đang tính IPPM trên toàn bộ các dòng dữ liệu.</div>
+      </div>
+
+      <div class="iso-grid-4">
+        <div id="ippmMainCard" class="card-glass kpi-cyan clickable-kpi" onclick="openLssGuideModal('ippmOverview')">
+          <div class="kpi-lbl">⚡ IPPM Thực Tế</div>
+          <div id="ippmVal" class="kpi-num txt-cyan">0</div>
+          <div class="pill-sub">Target IPPM: <b id="ippmTgt">2,464</b></div>
+        </div>
+        <div class="card-glass kpi-emerald clickable-kpi" onclick="openEventDeepAnalysis('Sản lượng kiểm tra IPPM', r => Number(r.goodQty||0) + Number(r.scrapQty||0) > 0)">
+          <div class="kpi-lbl">📦 Tổng Sản Lượng Kiểm Tra</div>
+          <div id="ippmOut" class="kpi-num txt-emerald">0</div>
+          <div class="pill-sub">Đơn vị: pcs (Good + NG)</div>
+        </div>
+        <div class="card-glass kpi-amber clickable-kpi" onclick="openEventDeepAnalysis('Tổng Hàng Hư (NG)', r => Number(r.scrapQty||0) > 0)">
+          <div class="kpi-lbl">🚨 Tổng Hàng Hư (NG)</div>
+          <div id="ippmNg" class="kpi-num txt-amber">0</div>
+          <div class="pill-sub">Tỷ lệ lỗi: <b id="ippmRate">0.00%</b></div>
+        </div>
+      </div>
+
+      <div class="grid-1-row">
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📈 Xu Hướng IPPM Theo Ngày (Bấm vào điểm để phân tích SPC)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('ippmOverview')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartIppmDay"></canvas></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📊 So Sánh IPPM Theo Dự Án</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('ippmOverview')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartIppmProj"></canvas></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📊 Pareto Số Lượng Hàng Hư (NG pcs) Theo Lỗi &amp; Tích Lũy %</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('paretoGeneral')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartIppmParetoReason"></canvas></div>
+        </div>
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🏭 Pareto Số Lượng Hàng Hư (NG pcs) Theo Trạm / Máy &amp; Tích Lũy %</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('paretoGeneral')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartIppmParetoStation"></canvas></div>
+        </div>
+      </div>
+    </section>
+<!-- ==================== [KẾT THÚC HTML 3/6] ==================== -->
+<!-- ==================== [BẮT ĐẦU HTML 4/6: TAB KAIZEN 8D & TAB LEAN SIX SIGMA] ==================== -->
+    <!-- TAB 3: KAIZEN & ACTION PLAN 8D -->
+    <section id="tab-kaizen" class="tab-pane">
+      <div class="card-glass" style="margin-bottom:12px">
+        <div class="card-hd">✍️ Cập Nhật Hành Động Khắc Phục 8D (Thêm / Chỉnh Sửa Kaizen)</div>
+        <div class="grid-2" style="margin-bottom:8px">
+          <input id="kzPart" class="input-glass" placeholder="Mã hàng (Part Number)..." />
+          <select id="kzProj" class="input-glass">
+            <option value="HOD Auto">HOD Auto</option>
+            <option value="HOD Manual">HOD Manual</option>
+            <option value="HOD Seat heat">HOD Seat heat</option>
+            <option value="Lumbar">Lumbar</option>
+            <option value="SBR">SBR</option>
+            <option value="Other">Other</option>
+          </select>
+          <input id="kzReason" class="input-glass" placeholder="Tên lỗi..." />
+          <input id="kzPic" class="input-glass" placeholder="PIC phụ trách..." />
+          <input id="kzDueDate" type="date" class="input-glass" title="Hạn hoàn thành" />
+        </div>
+        <input id="kzRoot" class="input-glass" style="width:100%;margin-bottom:8px" placeholder="D4: Nguyên nhân gốc rễ (4M: Man, Machine, Material, Method)..." />
+        <input id="kzAction" class="input-glass" style="width:100%;margin-bottom:8px" placeholder="D5: Hành động khắc phục & phòng ngừa..." />
+
+        <div class="iso-8d-box">
+          <div>
+            <label class="up-desc">🛡️ D3: Hành động ngăn chặn tức thời (24h Containment)</label>
+            <input id="kzD3Containment" class="input-glass" style="width:100%" placeholder="VD: Khóa 100% tồn kho lô WO, kiểm tra 100% tại EOL..." />
+          </div>
+          <div>
+            <label class="up-desc">🔬 D6: Xác nhận hiệu quả sau cải tiến (Effectiveness Check)</label>
+            <select id="kzD6Verified" class="input-glass" style="width:100%">
+              <option value="PENDING">⏳ Chưa xác nhận hiệu lực (Không được đóng 8D)</option>
+              <option value="VERIFIED">✅ Đã kiểm tra 7/14 ngày - Không tái diễn (Đạt chuẩn đóng)</option>
+            </select>
+          </div>
+          <div>
+            <label class="up-desc">📑 D7: Cập nhật Tài liệu chuẩn (PFMEA / Control Plan / WI)</label>
+            <select id="kzD7DocUpdated" class="input-glass" style="width:100%">
+              <option value="NO">Chưa cập nhật PFMEA / Control Plan</option>
+              <option value="YES">✅ Đã cập nhật PFMEA &amp; Control Plan</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnSaveKaizen" class="btn-emerald" style="width:100%;margin-top:10px;padding:10px">💾 Lưu Action Plan 8D Lên Google Sheet</button>
+      </div>
+
+      <div class="grid-1-row">
+        <div class="card-glass">
+          <div class="card-hd">🎯 Ma Trận Rủi Ro Mã Hàng (Tần Suất NG vs Chi Phí Scrap)</div>
+          <div class="chart-area" style="height:250px"><canvas id="chartRiskMatrix"></canvas></div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">🔥 Top 10 Mã Hàng Gây Chi Phí Scrap Cao Nhất (Bấm để phân tích sâu)</div>
+          <div class="tbl-scroll" style="max-height:260px">
+            <table>
+              <thead>
+                <tr><th>Top</th><th>Part Number</th><th>Dự án</th><th>SL NG</th><th>Scrap Cost</th><th>Tỷ trọng</th><th>Lỗi chính</th></tr>
+              </thead>
+              <tbody id="tbTopParts"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">📋 Danh Sách Theo Dõi Action Plan &amp; 8D (Bấm vào trạng thái để chuyển bước)</div>
+          <div class="tbl-scroll" style="max-height:280px">
+            <table>
+              <thead>
+                <tr><th>Ngày</th><th>Part</th><th>Dự án</th><th>Lỗi</th><th>Nguyên nhân &amp; Hành động</th><th>PIC</th><th>Hạn</th><th>Trạng thái</th></tr>
+              </thead>
+              <tbody id="tbKaizen"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LEAN SIX SIGMA -->
+    <section id="tab-lss" class="tab-pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div class="pill-sub">📐 Bấm vào thẻ KPI hoặc điểm bất kỳ trên biểu đồ để xem công thức, dự báo và hành động</div>
+        <button id="btnExportLssExcel" class="btn-emerald" style="padding:6px 13px;font-size:12px" onclick="exportLeanSixSigmaExcel()">📥 Xuất Báo Cáo Lean Six Sigma (.xlsx)</button>
+      </div>
+
+      <div class="iso-grid-4">
+        <div class="card-glass kpi-cyan clickable-kpi" onclick="openLssGuideModal('sigma')">
+          <div class="kpi-lbl">📐 Mức Năng Lực Quy Trình (Sigma Level)</div>
+          <div id="lssSigmaVal" class="kpi-num txt-cyan">0.00 σ</div>
+          <div id="lssSigmaNote" class="pill-sub" style="margin-top:4px">Chuẩn thế giới: 6.00 σ</div>
+        </div>
+        <div class="card-glass kpi-emerald clickable-kpi" onclick="openLssGuideModal('fty')">
+          <div class="kpi-lbl">✅ Tỷ Lệ Đạt Lần Đầu (FTY %)</div>
+          <div id="lssFtyVal" class="kpi-num txt-emerald">100.00%</div>
+          <div id="lssDpmoNote" class="pill-sub" style="margin-top:4px">DPMO / IPPM: 0</div>
+        </div>
+        <div class="card-glass kpi-amber clickable-kpi" onclick="openLssGuideModal('copq')">
+          <div class="kpi-lbl">💸 Chi Phí Chất Lượng Kém (COPQ)</div>
+          <div id="lssCopqVal" class="kpi-num txt-amber">$0</div>
+          <div id="lssCopqPct" class="pill-sub" style="margin-top:4px">Chiếm 0.00% doanh thu</div>
+        </div>
+        <div class="card-glass kpi-purple clickable-kpi" onclick="openLssGuideModal('vital')">
+          <div class="kpi-lbl">🎯 Nhóm Lỗi Trọng Yếu (Vital Few 80/20)</div>
+          <div id="lssVitalCount" class="kpi-num txt-purple">0 lỗi</div>
+          <div id="lssVitalNote" class="pill-sub" style="margin-top:4px">Gây ra 80% thiệt hại Scrap</div>
+        </div>
+      </div>
+
+      <div class="grid-1-row">
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📈 Biểu Đồ Kiểm Soát Thống Kê SPC (Tỷ Lệ Lỗi % &amp; Ngưỡng ±3σ)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('spc')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartLssSpc"></canvas></div>
+          <div id="lssSpcAlertBox" class="lss-spc-alert">Đang phân tích độ ổn định quy trình...</div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>📊 Biểu Đồ Pareto 80/20 (Chi Phí Lỗi &amp; Đường Tích Lũy %)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('vital')">ℹ️ Giải thích</button>
+          </div>
+          <div class="chart-area" style="height:265px"><canvas id="chartLssPareto"></canvas></div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🔍 Ma Trận Điểm Nóng 4M (Máy × Công Đoạn × Người Vận Hành)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('matrix4m')">ℹ️ Giải thích</button>
+          </div>
+          <div class="tbl-scroll" style="max-height:260px">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Máy</th><th>Công đoạn</th><th>Công nhân</th><th>SL NG</th><th>Thiệt hại ($)</th><th>Lỗi chính</th></tr>
+              </thead>
+              <tbody id="tbLss4M"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🚨 Bảng Ưu Tiên Rủi Ro FMEA / RPN Theo Mã Hàng (S × O × D)</span>
+            <button type="button" class="lss-info-btn" onclick="openLssGuideModal('rpn')">ℹ️ Giải thích</button>
+          </div>
+          <div class="tbl-scroll" style="max-height:260px">
+            <table>
+              <thead>
+                <tr><th>Part Number</th><th>Dự án</th><th>Số ngày lặp</th><th>S / O / D</th><th>Điểm RPN</th><th>Thiệt hại</th></tr>
+              </thead>
+              <tbody id="tbLssRpn"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+<!-- ==================== [KẾT THÚC HTML 4/6] ==================== -->
+<!-- ==================== [BẮT ĐẦU HTML 5/6: TAB ISO AUDIT & TAB UPLOAD DATA] ==================== -->
+    <!-- TAB 5: ISO & 8D AUDIT -->
+    <section id="tab-iso" class="tab-pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div class="pill-sub">🏛️ Hệ thống kiểm soát tuân thủ tiêu chuẩn <b>ISO 9001:2015</b> &amp; <b>IATF 16949:2016</b></div>
+        <button class="btn-emerald" style="padding:6px 13px;font-size:12px" onclick="exportIsoManagementReviewExcel()">📑 Xuất Báo Cáo Management Review (ISO ĐK 9.3)</button>
+      </div>
+
+      <div class="iso-grid-4">
+        <div class="card-glass kpi-emerald">
+          <div class="kpi-lbl">📋 Tỷ Lệ Đóng 8D Đúng Hạn (IATF 10.2)</div>
+          <div id="iso8dOnTime" class="kpi-num txt-emerald">100%</div>
+          <div id="iso8dSummary" class="pill-sub" style="margin-top:4px">0 Closed / 0 Tổng phiếu 8D</div>
+        </div>
+        <div class="card-glass kpi-cyan">
+          <div class="kpi-lbl">🔬 Xác Nhận Hiệu Lực D6 (Effectiveness)</div>
+          <div id="isoD6Rate" class="kpi-num txt-cyan">0%</div>
+          <div class="pill-sub" style="margin-top:4px">Phiếu đã kiểm chứng không tái diễn</div>
+        </div>
+        <div class="card-glass kpi-purple">
+          <div class="kpi-lbl">📑 Cập Nhật PFMEA / Control Plan (D7)</div>
+          <div id="isoD7Rate" class="kpi-num txt-purple">0%</div>
+          <div class="pill-sub" style="margin-top:4px">Chuẩn hóa tài liệu sau cải tiến</div>
+        </div>
+        <div class="card-glass kpi-amber">
+          <div class="kpi-lbl">🛡️ Dấu Vết Kiểm Toán (Audit Trail Logs)</div>
+          <div id="isoLogCount" class="kpi-num txt-amber">0 bản ghi</div>
+          <div class="pill-sub" style="margin-top:4px">Lưu vết toàn vẹn dữ liệu (ISO ĐK 7.5)</div>
+        </div>
+      </div>
+
+      <div class="card-glass" style="margin-bottom:12px">
+        <div class="card-hd">📌 Bảng Theo Dõi Tuân Thủ 8D Khép Kín (D3 Containment • D6 Xác Nhận • D7 PFMEA)</div>
+        <div class="tbl-scroll" style="max-height:230px">
+          <table>
+            <thead>
+              <tr><th>Ngày</th><th>Part Number</th><th>Dự án</th><th>D3: Containment (24h)</th><th>D6: Hiệu lực</th><th>D7: PFMEA/CP</th><th>PIC</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody id="tbIso8dList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-glass">
+        <div class="card-hd">🔐 Nhật Ký Kiểm Toán Hệ Thống (Audit Trail Log — Không Thể Xóa)</div>
+        <div class="tbl-scroll" style="max-height:240px">
+          <table>
+            <thead>
+              <tr><th>Thời gian</th><th>Điều khoản ISO / IATF</th><th>Đối tượng</th><th>Chi tiết thao tác hệ thống</th><th>Người thực hiện</th></tr>
+            </thead>
+            <tbody id="tbIsoAuditLogs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: UPLOAD DATA & CẬP NHẬT GIÁ TRỰC TIẾP -->
+    <section id="tab-upload" class="tab-pane">
+      <div class="grid-3" style="margin-bottom:12px">
+        <div class="card-glass">
+          <span class="up-title">1. Nạp File Master Data (3 Sheet)</span>
+          <span class="up-desc">Gồm 3 tab: <b>Target</b>, <b>Scrap</b> (Part + WC) và <b>Price</b> (Part Number).</span>
+          <label class="up-drop">📂 Chọn file Master (.xlsx)<input id="inMaster" type="file" accept=".xlsx,.xls" hidden /></label>
+          <div id="stMaster" class="staged-bar">Chưa chọn file Master</div>
+          <button id="btnPushMaster" class="btn-cyan" style="width:100%" disabled>☁️ Nạp Master Data lên Google Sheet</button>
+        </div>
+
+        <div class="card-glass">
+          <span class="up-title">2. Nạp File Revenue (HCM TC01)</span>
+          <span class="up-desc">Tự nhận diện tiêu đề đa tầng. Quy đổi Time &lt; 06:00 → Date - 1 &amp; chống trùng.</span>
+          <label class="up-drop">📂 Chọn file Revenue (.xlsx)<input id="inRev" type="file" accept=".xlsx,.xls" hidden /></label>
+          <div id="stRev" class="staged-bar">Chưa chọn file Revenue</div>
+          <button id="btnPushRev" class="btn-emerald" style="width:100%" disabled>☁️ Đẩy Revenue lên Google Sheet</button>
+        </div>
+
+        <div class="card-glass">
+          <span class="up-title">3. Nạp File Scrap &amp; IPPM (ascWorker / RT)</span>
+          <span class="up-desc">Tự nhận diện cột End-Date, QTY Good, QTY Scrap. Ca đêm &lt; 06:00 lùi 1 ngày.</span>
+          <label class="up-drop">📂 Chọn file Scrap/IPPM (.xlsx)<input id="inScrap" type="file" accept=".xlsx,.xls" hidden /></label>
+          <div id="stScrap" class="staged-bar">Chưa chọn file Scrap/IPPM</div>
+          <button id="btnPushScrap" class="btn-amber" style="width:100%" disabled>☁️ Đẩy Scrap &amp; IPPM lên Google Sheet</button>
+        </div>
+      </div>
+
+      <div id="missingRevAlertBox" class="card-glass" style="display:none;margin-bottom:12px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div>
+            <span id="missingRevHeaderTxt" class="up-title txt-amber">⚠️ Cảnh Báo Mã Hàng Thiếu Đơn Giá / Revenue</span>
+            <span class="up-desc" style="margin:2px 0 0">Nhập trực tiếp đơn giá ($) bên dưới để cập nhật ngay vào Master Price &amp; tính lại Revenue.</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-emerald" style="padding:5px 11px;font-size:11.5px" onclick="saveAllInlinePrices()">💾 Lưu Tất Cả Giá Đã Nhập</button>
+            <button class="btn-cyan" style="padding:5px 11px;font-size:11.5px" onclick="copyMissingRevParts()">📋 Copy danh sách</button>
+          </div>
+        </div>
+
+        <div class="missing-toolbar">
+          <select id="fltMissingSrc" class="input-glass" onchange="refreshMissingTableRows()">
+            <option value="ALL">📁 Tất cả nguồn file</option>
+            <option value="REVENUE">🟩 Thuộc file Revenue</option>
+            <option value="SCRAP">🟧 Thuộc file Scrap/IPPM</option>
+            <option value="BOTH">🟦 Có ở cả 2 file</option>
+          </select>
+          <select id="fltMissingType" class="input-glass" onchange="refreshMissingTableRows()">
+            <option value="ALL">🔍 Tất cả nguyên nhân</option>
+            <option value="NO_PRICE">💲 Chỉ lọc mã thiếu Đơn giá ($0)</option>
+            <option value="NO_REV_ROW">📄 Thiếu dòng dữ liệu Revenue</option>
+          </select>
+          <select id="sortMissingBy" class="input-glass" onchange="refreshMissingTableRows()">
+            <option value="REV_QTY_DESC">⬇ Sắp xếp: SL Revenue giảm dần</option>
+            <option value="SCRAP_QTY_DESC">⬇ Sắp xếp: SL NG (Scrap) giảm dần</option>
+            <option value="PART_ASC">🔤 Sắp xếp: Mã hàng A → Z</option>
+          </select>
+          <input id="fltMissingKw" type="text" class="input-glass" placeholder="🔎 Tìm nhanh Part Number..." oninput="refreshMissingTableRows()" />
+        </div>
+
+        <div class="tbl-scroll" style="max-height:230px">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Part Number</th><th>Dự án</th><th>Thuộc File</th><th>SL Revenue</th><th>SL NG (Scrap)</th><th>Nguyên nhân</th><th>Cập nhật Đơn Giá ($)</th></tr>
+            </thead>
+            <tbody id="tbMissingRevBody"></tbody>
+          </table>
+        </div>
+      </div>
+        
+      
+      <!-- ==================== [BẮT ĐẦU KHUNG 1/2: BẢNG TRA CỨU LỊCH SỬ THAY ĐỔI ĐƠN GIÁ] ==================== -->
+      <div class="card-glass" style="margin-bottom:12px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div>
+            <span class="up-title">📜 Lịch Sử Thay Đổi Đơn Giá (Giá Cũ → Giá Mới • Tỷ Lệ % • Ngày Đổi)</span>
+            <span class="up-desc" style="margin:2px 0 0">Tự động đối chiếu mức chênh lệch giữa từng lần điều chỉnh giá bán (Sheet Price) và giá phế phẩm (Sheet Scrap + WC).</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-emerald" style="padding:5px 11px;font-size:11.5px" onclick="openAddNewPriceMilestone()">➕ Thêm Mốc Giá Mới</button>
+            <button class="btn-cyan" style="padding:5px 11px;font-size:11.5px" onclick="exportPriceHistoryExcel()">📥 Xuất Excel</button>
+            <button class="btn-red" style="padding:5px 11px;font-size:11.5px" onclick="clearAllMasterPrices()">🗑️ Xóa Bảng Giá Cũ</button>
+          </div>
+        </div>
+
+        <div class="missing-toolbar">
+          <select id="fltPriceHistSrc" class="input-glass" onchange="renderPriceHistoryTable()">
+            <option value="ALL">📚 Tất cả bảng giá (Price + Scrap WC)</option>
+            <option value="PRICE">💲 Chỉ bảng giá bán (Sheet Price)</option>
+            <option value="SCRAP">🔥 Chỉ bảng giá phế phẩm (Sheet Scrap + WC)</option>
+          </select>
+          <select id="fltPriceHistChange" class="input-glass" onchange="renderPriceHistoryTable()">
+            <option value="ALL">🔍 Tất cả các mốc giá</option>
+            <option value="CHANGED_ONLY">📈 Chỉ lọc các lần có điều chỉnh giá (Có Giá Cũ &amp; Giá Mới)</option>
+          </select>
+          <input id="fltPriceHistKw" type="text" class="input-glass" placeholder="🔎 Tìm nhanh Part Number / Ngày đổi..." oninput="renderPriceHistoryTable()" />
+        </div>
+
+        <div class="tbl-scroll" style="max-height:270px">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nguồn Bảng</th>
+                <th>Part Number</th>
+                <th>WC / Dự án</th>
+                <th>Ngày Thay Đổi</th>
+                <th>Giá Cũ ($)</th>
+                <th>Giá Mới ($)</th>
+                <th>Tỷ Lệ Thay Đổi</th>
+                <th>Trạng Thái</th>
+                <th>Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="tbPriceHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+<!-- ==================== [KẾT THÚC KHUNG 1/2] ==================== -->
+
+<!-- ==================== [BẮT ĐẦU KHUNG 2/2: TÁCH 2 LỊCH SỬ REVENUE & SCRAP + GIỜ CẬP NHẬT] ==================== -->
+      <div class="grid-2">
+        <!-- Bảng 1: Lịch sử nạp File Revenue -->
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🟩 Lịch Sử Nạp File Revenue (Ngày &amp; Giờ Cập Nhật)</span>
+            <span id="cntHistRev" class="pill-sub">0 lượt</span>
+          </div>
+          <div class="tbl-scroll" style="max-height:240px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày &amp; Giờ Cập Nhật</th>
+                  <th>Tên File</th>
+                  <th>Tổng Dòng</th>
+                  <th>Thêm Mới</th>
+                  <th>Trùng Bỏ Qua</th>
+                </tr>
+              </thead>
+              <tbody id="tbHistoryRev"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bảng 2: Lịch sử nạp File Scrap & IPPM -->
+        <div class="card-glass">
+          <div class="card-hd">
+            <span>🟧 Lịch Sử Nạp File Scrap &amp; IPPM (Ngày &amp; Giờ Cập Nhật)</span>
+            <span id="cntHistScrap" class="pill-sub">0 lượt</span>
+          </div>
+          <div class="tbl-scroll" style="max-height:240px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ngày &amp; Giờ Cập Nhật</th>
+                  <th>Tên File</th>
+                  <th>Tổng Dòng</th>
+                  <th>Thêm Mới</th>
+                  <th>Trùng Bỏ Qua</th>
+                </tr>
+              </thead>
+              <tbody id="tbHistoryScrap"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+<!-- ==================== [KẾT THÚC KHUNG 2/2 - KẾT THÚC HTML 5/6] ==================== -->
+
+
+    
+<!-- ==================== [BẮT ĐẦU HTML 6/6: TAB ADMIN, POPUP & SCRIPT] ==================== -->
+    <!-- TAB 7: ADMIN -->
+    <section id="tab-admin" class="tab-pane">
+      <div class="grid-2">
+        <div class="card-glass">
+          <span class="up-title">🔗 Kết Nối Google Apps Script Web App</span>
+          <span class="up-desc">Dán đường dẫn Web App URL để đồng bộ 2 chiều dữ liệu giữa các thiết bị.</span>
+          <input id="inGasUrl" class="input-glass" style="width:100%;margin-bottom:8px" placeholder="https://google.com" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnSaveUrl" class="btn-emerald">💾 Lưu URL Kết Nối</button>
+            <button id="btnExportBackup" class="btn-cyan">📦 Xuất File Sao Lưu JSON</button>
+          </div>
+        </div>
+
+        <div class="card-glass">
+          <span class="up-title">🗑️ Dọn Dẹp Dữ Liệu Trên Google Sheet (Có Ghi Nhật Ký Audit)</span>
+          <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <input id="inDelDate" type="date" class="input-glass" />
+            <button id="btnDelByDate" class="btn-amber">🗓️ Xóa Dữ Liệu Ngày Chọn</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnClearRev" class="btn-amber">Xóa Toàn Bộ Revenue</button>
+            <button id="btnClearScrap" class="btn-amber">Xóa Toàn Bộ Scrap</button>
+            <button id="btnClearAll" class="btn-red">⚠️ Xóa Toàn Bộ Dữ Liệu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- POPUP PHÂN TÍCH SỰ KIỆN CÓ PHÓNG TO (2 BIỂU ĐỒ + DỰ BÁO + HÀNH ĐỘNG) -->
+  <div id="eventDeepModal" class="modal-backdrop" style="display:none">
+    <div id="eventDeepBox" class="card-glass deep-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div>
+          <div id="deepModalTitle" class="up-title" style="font-size:15px;margin:0"></div>
+          <div id="deepModalSub" class="pill-sub"></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnToggleDeepZoom" class="btn-cyan" onclick="toggleDeepModalZoom()">⛶ Phóng to</button>
+          <button class="btn-emerald" onclick="exportDeepRowsExcel()">📥 Xuất Excel</button>
+          <button class="btn-red" onclick="document.getElementById('eventDeepModal').style.display='none'">✖ Đóng</button>
+        </div>
+      </div>
+
+      <div class="deep-grid-top">
+        <div class="card-glass" style="padding:10px">
+          <div class="card-hd" style="font-size:12.5px">🔁 Biểu Đồ Tần Suất Lặp Lại Theo Thời Gian (SL NG &amp; Chi Phí $)</div>
+          <div class="chart-area" style="height:210px"><canvas id="chartDeepRecurrence"></canvas></div>
+        </div>
+
+        <div class="deep-insight-card">
+          <div style="font-weight:800;font-size:13.5px" class="txt-cyan">🧠 Phân Tích Nguyên Nhân, Dự Báo &amp; Hành Động</div>
+          <div id="deepSummaryStats"></div>
+          <div id="deepForecastText" class="deep-forecast-box"></div>
+          <div id="deepActionText" class="deep-action-box"></div>
+        </div>
+      </div>
+
+      <div class="card-glass" style="padding:10px;margin-bottom:12px">
+        <div id="deepSpcSubHd" class="card-hd" style="font-size:12.5px">📈 Biểu Đồ Kiểm Soát Thống Kê SPC (Tỷ Lệ NG % • CL • Warning +2σ • UCL +3σ)</div>
+        <div class="chart-area" style="height:215px"><canvas id="chartDeepSpcControl"></canvas></div>
+      </div>
+
+      <div class="tbl-scroll" style="max-height:260px">
+        <table>
+          <thead>
+            <tr>
+              <th>Ngày SX</th><th>Part Number</th><th>Số Lô (WO)</th><th>Công đoạn</th>
+              <th>Máy</th><th>Công nhân</th><th>SL NG</th><th>Thiệt hại</th><th>Lý do lỗi</th><th>8D</th>
+            </tr>
+          </thead>
+          <tbody id="tbDeepBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP GIẢI THÍCH CÔNG THỨC & KHUYẾN NGHỊ HÀNH ĐỘNG -->
+  <div id="lssGuideModal" class="modal-backdrop" style="display:none">
+    <div class="card-glass" style="max-width:580px;width:100%">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div id="lssGuideTitle" class="up-title" style="margin:0;font-size:15px"></div>
+        <button class="btn-red" onclick="document.getElementById('lssGuideModal').style.display='none'">✖ Đóng</button>
+      </div>
+      <div class="lss-guide-box">
+        <div style="font-weight:800;margin-bottom:4px" class="txt-cyan">🧮 Công thức tính toán:</div>
+        <div id="lssGuideFormula" style="font-family:monospace;font-size:12px"></div>
+      </div>
+      <div class="lss-guide-box">
+        <div style="font-weight:800;margin-bottom:4px" class="txt-amber">💡 Ý nghĩa &amp; Cách đọc chỉ số:</div>
+        <div id="lssGuideMeaning" style="white-space:pre-line"></div>
+      </div>
+      <div class="lss-guide-box" style="margin-bottom:0">
+        <div style="font-weight:800;margin-bottom:4px" class="txt-emerald">🛠️ Hành động khuyến nghị (Lean Six Sigma):</div>
+        <div id="lssGuideAction" style="white-space:pre-line"></div>
+      </div>
+      <div id="lssGuideDynamicAdvice"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-box"></div>
+  <script src="script.js"></script>
+</body>
+</html>
+<!-- ==================== [KẾT THÚC HTML 6/6] ==================== -->
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>
+
+  </body>
+  
+</html>
