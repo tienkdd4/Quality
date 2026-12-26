@@ -3287,123 +3287,131 @@ async function exportDeepRowsExcel() {
 // ==================== [KẾT THÚC JS 23B/30] ====================
 
 
-// ==================== [BẮT ĐẦU JS 24/30 - NHÓM 10A: ĐỒNG BỘ GOOGLE SHEET THEO NĂM] ====================
-async function syncSheet(silent = false) {
-  if (!state.gasUrl || !state.gasUrl.startsWith("http") || state.gasUrl.includes("DAN_MA_URL") || state.gasUrl === "https://google.com") return;
-  const yr = document.getElementById("selYear")?.value || String(new Date().getFullYear());
-  const stEl = document.getElementById("syncStatus");
-  if (stEl) stEl.textContent = `⏳ Đang đồng bộ năm ${yr}...`;
-
+// ==================== [BẮT ĐẦU JS 24/30 - NHÓM 10B: TẢI & ĐỒNG BỘ GOOGLE SHEET SIÊU TỐC] ====================
+function saveCache() {
   try {
-    const res = await fetch(`${state.gasUrl}?action=getAll&year=${encodeURIComponent(yr)}`, { redirect: "follow" });
-    const json = JSON.parse(await res.text());
-    if (json.status === "success") {
-      if (json.master) {
-        if (json.master.target?.length) state.master.target = json.master.target;
-        if (json.master.scrap?.length) state.master.scrap = json.master.scrap;
-        if (json.master.price?.length) state.master.price = json.master.price;
-      }
-
-      if (Array.isArray(json.revenue)) {
-        const otherYearsRev = state.revenue.filter(r => !String(r.prodDate).startsWith(yr));
-        const newYearRev = json.revenue.map(r => ({
-          prodDate: r.d, partNo: r.p, qty: Number(r.q || 0), revenue: Number(r.r || 0), type: normGroup(r.t)
-        }));
-        state.revenue = otherYearsRev.concat(newYearRev);
-      }
-
-      if (Array.isArray(json.scrap)) {
-        const otherYearsScr = state.scrap.filter(r => !String(r.prodDate).startsWith(yr));
-        const newYearScr = json.scrap.map(r => ({
-          prodDate: r.d, partNo: r.p, wc: Number(r.w || 0), goodQty: Number(r.g || 0),
-          scrapQty: Number(r.s || 0), scrapCost: Number(r.c || 0), reason: r.rs,
-          machine: r.m, worker: r.wk || "", wo: r.wo, type: normGroup(r.t)
-        }));
-        state.scrap = otherYearsScr.concat(newYearScr);
-      }
-
-      if (Array.isArray(json.reworks)) state.reworks = json.reworks;
-      if (Array.isArray(json.laborRates) && json.laborRates.length) state.laborRates = json.laborRates;
-      if (Array.isArray(json.history)) state.history = json.history;
-      if (Array.isArray(json.kaizens)) state.kaizens = json.kaizens;
-
-      recalculateAllRevenueByEffectiveDate();
-      _perfCache.enrichedKey = "";
-      _perfCache.activeKey = "";
-      saveCache();
-      renderAll();
-
-      if (stEl) stEl.textContent = `● Năm ${yr} (${new Date().toTimeString().slice(0, 8)})`;
-      if (!silent) toast(`✅ Đã đồng bộ trọn vẹn dữ liệu năm ${yr}!`);
-    }
-  } catch (e) {
-    if (stEl) stEl.textContent = "⚠️ Lỗi kết nối Sheet";
-  }
-}
-
-async function pushKaizenSync() {
-  if (!state.gasUrl.startsWith("http") || state.gasUrl.includes("DAN_MA_URL") || state.gasUrl === "https://google.com") return;
-  try {
-    await fetch(state.gasUrl, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "syncKaizenList", list: state.kaizens }) });
+    localStorage.setItem("tc01_master", JSON.stringify(state.master));
+    localStorage.setItem("tc01_reworks", JSON.stringify(state.reworks));
+    localStorage.setItem("tc01_labor_rates", JSON.stringify(state.laborRates));
+    localStorage.setItem("tc01_hist", JSON.stringify(state.history.slice(0, 60)));
+    localStorage.setItem("tc01_kaizen", JSON.stringify(state.kaizens));
+    localStorage.setItem("tc01_audit_logs", JSON.stringify(state.auditLogs.slice(0, 100)));
   } catch (e) {}
 }
 
-async function executeClear(mode, msg) {
-  if (!verifyAdminEditPass()) return;
-  if (!confirm(`Xác nhận: ${msg}?`)) return;
-  if (mode === "all" || mode === "revenue") state.revenue.length = 0;
-  if (mode === "all" || mode === "scrap") state.scrap.length = 0;
-  if (mode === "all") {
-    state.master = { target: new Array(), scrap: new Array(), price: new Array() };
-    localStorage.removeItem("tc01_master");
+function hydrateFastSessionSnapshot(yr) {
+  try {
+    const raw = sessionStorage.getItem(`tc01_snap_${yr}`);
+    if (!raw) return false;
+    const snap = JSON.parse(raw);
+    if (!snap || !Array.isArray(snap.rev) || !Array.isArray(snap.scr)) return false;
+    state.revenue = snap.rev;
+    state.scrap = snap.scr;
+    _perfCache.enrichedKey = "";
+    _perfCache.activeKey = "";
+    renderAll();
+    return true;
+  } catch (e) {
+    return false;
   }
-  if (mode.startsWith("date:")) {
-    const dt = mode.replace("date:", "");
-    state.revenue = state.revenue.filter(r => r.prodDate !== dt);
-    state.scrap = state.scrap.filter(r => r.prodDate !== dt);
-  }
-  _perfCache.enrichedKey = "";
-  _perfCache.activeKey = "";
-  saveCache();
-  recordIsoAudit("ISO 7.5 • Xóa Dữ liệu", msg, mode);
-  renderAll();
-  if (state.gasUrl.startsWith("http") && !state.gasUrl.includes("DAN_MA_URL") && state.gasUrl !== "https://google.com") {
-    await fetch(state.gasUrl, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "clearData", mode }) });
-  }
-  toast(`🗑️ ${msg}`);
 }
 
-// ==================== [TỰ ĐỘNG ĐỒNG BỘ 60 GIÂY & HIỂN THỊ TÍN HIỆU TRỰC QUAN] ====================
-function ensureSyncStatusBadge() {
-  let el = document.getElementById("syncStatus");
-  if (!el) {
-    const targetArea = document.querySelector(".hero-header .pill-row")
-      || document.querySelector(".hero-header > div:last-child")
-      || document.querySelector(".hero-header");
-    if (targetArea) {
-      el = document.createElement("span");
-      el.id = "syncStatus";
-      el.className = "pill-box";
-      el.style.cssText = "padding:4px 10px;font-size:11px;font-weight:700;border-radius:99px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#10b981";
-      el.title = "Bấm để đồng bộ ngay lập tức";
-      el.onclick = () => syncSheet(false);
-      el.textContent = "● Sẵn sàng (Tự động 60s)";
-      targetArea.appendChild(el);
+function saveFastSessionSnapshot(yr) {
+  try {
+    sessionStorage.setItem(`tc01_snap_${yr}`, JSON.stringify({
+      rev: state.revenue,
+      scr: state.scrap
+    }));
+  } catch (e) {}
+}
+
+async function syncSheet(silent = false) {
+  if (window._pauseAutoSyncUntil && Date.now() < window._pauseAutoSyncUntil) return;
+  const dot = document.getElementById("syncDot");
+  const txt = document.getElementById("syncText");
+  if (!state.gasUrl || !state.gasUrl.startsWith("http") || state.gasUrl.includes("DAN_MA_URL") || state.gasUrl === "https://google.com") {
+    if (txt) txt.textContent = "Chưa gắn URL GAS";
+    return;
+  }
+
+  const yr = document.getElementById("selYear")?.value || String(new Date().getFullYear());
+  if (!state.revenue.length && !state.scrap.length) {
+    hydrateFastSessionSnapshot(yr);
+  }
+
+  if (dot) dot.className = "dot sync";
+  if (txt && !silent) txt.textContent = "Đang đồng bộ...";
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 18000);
+    const sep = state.gasUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${state.gasUrl}${sep}action=getAll&year=${encodeURIComponent(yr)}&t=${Date.now()}`, {
+      signal: controller.signal,
+      redirect: "follow"
+    });
+    clearTimeout(timeoutId);
+
+    const rawTxt = await res.text();
+    if (rawTxt.trim().startsWith("<")) throw new Error("GAS trả về HTML");
+    const data = JSON.parse(rawTxt);
+    if (data.status !== "success") throw new Error(data.message || "Lỗi server");
+
+    if (data.master) state.master = data.master;
+    if (Array.isArray(data.reworks)) state.reworks = data.reworks;
+    if (Array.isArray(data.laborRates) && data.laborRates.length) state.laborRates = data.laborRates;
+
+    if (Array.isArray(data.revenue)) {
+      state.revenue = data.revenue.map(r => {
+        const dStr = parseSmartExcelDate(r.prodDate, "") || String(r.prodDate || "").slice(0, 10);
+        const pNo  = cleanPart(r.partNo);
+        const qty  = Number(r.qty || 0);
+        const uPr  = getEffectiveStdPrice(pNo, dStr);
+        const rev  = uPr > 0 ? Number((qty * uPr).toFixed(4)) : Number(r.revenue || 0);
+        const pType = getEffectiveProjectType(pNo, dStr) || normGroup(r.type);
+        return {
+          key: r.key, prodDate: dStr, partNo: pNo, wo: r.wo, woPos: r.woPos,
+          qty, revenue: rev, type: pType
+        };
+      });
     }
-  }
-  return el;
-}
 
-if (!window._autoSync60sTimer) {
-  window._autoSync60sTimer = setInterval(() => {
-    const deepOpen = document.getElementById("eventDeepModal")?.style.display === "flex";
-    const guideOpen = document.getElementById("lssGuideModal")?.style.display === "flex";
-    if (!document.hidden && !deepOpen && !guideOpen && typeof syncSheet === "function") {
-      syncSheet(true);
+    if (Array.isArray(data.scrap)) {
+      state.scrap = data.scrap.map(s => {
+        const dStr = parseSmartExcelDate(s.prodDate, "") || String(s.prodDate || "").slice(0, 10);
+        const pNo  = cleanPart(s.partNo);
+        const pType = getEffectiveProjectType(pNo, dStr) || normGroup(s.type);
+        return {
+          ...s,
+          prodDate: dStr,
+          partNo: pNo,
+          wc: Number(s.wc || 0),
+          goodQty: Number(s.goodQty || 0),
+          scrapQty: Number(s.scrapQty || 0),
+          scrapCost: Number(s.scrapCost || 0),
+          type: pType
+        };
+      });
     }
-  }, 60000);
-}
 
+    if (Array.isArray(data.history)) state.history = data.history;
+    if (Array.isArray(data.kaizens)) state.kaizens = data.kaizens;
+
+    _perfCache.enrichedKey = "";
+    _perfCache.activeKey = "";
+    saveCache();
+    saveFastSessionSnapshot(yr);
+    renderAll();
+
+    if (dot) dot.className = "dot ok";
+    if (txt) txt.textContent = `Đã đồng bộ (${new Date().toLocaleTimeString("vi-VN")})`;
+    if (!silent) toast("☁️ Đã đồng bộ dữ liệu mới nhất từ Google Sheet!");
+  } catch (err) {
+    if (dot) dot.className = "dot err";
+    if (txt) txt.textContent = "Lỗi kết nối Sheet";
+    if (!silent) toast(`⚠️ Không thể tải Sheet: ${err.message}`);
+  }
+}
 // ==================== [KẾT THÚC JS 24/30] ====================
 
 
