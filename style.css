@@ -762,7 +762,6 @@ body.light-theme table tbody tr:hover { background: #e0f2fe !important; }
 body.light-theme .btn-theme-pill { background: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
 body.light-theme .lss-info-btn { background: #f1f5f9 !important; color: #0284c7 !important; border-color: #bae6fd !important; }
 /* ==================== [KẾT THÚC CSS 6A/6] ==================== */
-
 /* ==================== [BẮT ĐẦU CSS 6B/6: GIAO DIỆN TỐI NỔI 3D & HIỆU ỨNG IOS] ==================== */
 body:not(.light-theme) {
   background-color: #06080c !important;
@@ -879,6 +878,7 @@ body:not(.light-theme) .card-glass.card-fail-border {
 }
 body:not(.light-theme) .card-glass .kpi-num.kpi-fail-red { color: #fb7185 !important; }
 /* ==================== [KẾT THÚC CSS 6B/6] ==================== */
+
 /* ==================== [BẮT ĐẦU CSS 6C/6: KHỐI PHỤ 3D & RESPONSIVE MOBILE SIÊU MƯỢT] ==================== */
 body:not(.light-theme) .all-kpi-hero {
   background: linear-gradient(160deg, rgba(36, 44, 60, 0.94) 0%, rgba(19, 24, 34, 0.98) 100%) !important;
@@ -929,7 +929,7 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
   .grid-3, .deep-grid-top { grid-template-columns: 1fr; }
 }
 
-/* RESPONSIVE MOBILE: GỌN HEADER, KHÍT VIỀN & CUỘN 120FPS */
+/* RESPONSIVE MOBILE: BẢNG CHỌN NỔI GIỮA MÀN HÌNH & CUỘN 120FPS */
 @media (max-width: 768px) {
   html, body {
     overflow-x: hidden !important;
@@ -942,20 +942,21 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
     padding: 8px !important;
     border-radius: 20px !important;
     max-width: 100vw !important;
-    overflow-x: hidden !important;
     box-shadow: none !important;
   }
 
-  /* Giảm bóng đổ phức tạp trên mobile để cuộn trang siêu mượt */
   body:not(.light-theme) .card-glass {
     border-radius: 18px !important;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
   }
 
+  /* Bỏ overflow: hidden để popup không bao giờ bị cắt */
   .hero-header {
     padding: 10px !important;
     border-radius: 18px !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+    position: relative;
+    z-index: 40;
   }
 
   .hero-top {
@@ -988,7 +989,6 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
   .hero-status-left .pill-main { font-size: 11.5px !important; }
   .hero-status-left .pill-sub { font-size: 9.5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 
-  /* Thanh Tab cuộn ngang 1 dòng duy nhất */
   .nav-tabs {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -1010,7 +1010,6 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
     border-radius: 999px !important;
   }
 
-  /* Bộ lọc 2 cột vừa khít 100%, không tràn viền phải */
   .filter-bar { width: 100% !important; padding: 0 !important; }
   .filter-group {
     display: grid !important;
@@ -1037,7 +1036,43 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
   #selPriceMode,
   #selKeyword { grid-column: span 2 !important; }
 
-  .ms-panel { width: min(290px, 88vw) !important; left: 0 !important; right: auto !important; }
+  /* Biến bảng chọn Multi-Select trên Mobile thành Modal nổi giữa màn hình, dễ chạm & không bị che */
+  .ms-panel {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(340px, 90vw) !important;
+    max-height: 70vh !important;
+    overflow-y: auto !important;
+    z-index: 99999 !important;
+    padding: 14px !important;
+    border-radius: 22px !important;
+    background: #131824 !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), 0 0 0 100vmax rgba(0, 0, 0, 0.65) !important;
+  }
+
+  body.light-theme .ms-panel {
+    background: #ffffff !important;
+    border: 1.5px solid #0284c7 !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.45), 0 0 0 100vmax rgba(15, 23, 42, 0.45) !important;
+  }
+
+  .ms-panel label,
+  .ms-opt {
+    padding: 9px 10px !important;
+    font-size: 13px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .ms-panel input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0 !important;
+  }
 
   .proj-5-grid,
   #projTop3ScrapSection,
