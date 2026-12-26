@@ -3,12 +3,16 @@ const PROJS = ["HOD Auto", "HOD Manual", "Seatheat", "Lumbar", "SBR"];
 const PROJS_WITH_OTHER = ["HOD Auto", "HOD Manual", "Seatheat", "Lumbar", "SBR", "Other"];
 const COLORS = ["#00f5d4", "#00bbf9", "#fee440", "#9b5de5", "#f15bb5", "#94a3b8"];
 const ADMIN_EDIT_PASS = "123456";
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbytW6wjSOGJk8qQF76tGDnE-agW-nyTYgjU8qs1QnTmpCmO_QzbRURWT9CpKx1SDnxizQ/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwNdN5f6mQqyUVOybxzLaOKBkpZMTyZr-4G7Z6Ue41R-4h222UqSU5kg6YZn4W_5CquYg/exec";
+
+localStorage.removeItem("tc01_hide_other");
 
 const state = {
   gasUrl: localStorage.getItem("tc01_gas_url") || DEFAULT_GAS_URL,
   priceMode: localStorage.getItem("tc01_price_mode") || "SCRAP_WC",
   ippmMode: localStorage.getItem("tc01_ippm_mode") || "EOL_ONLY",
+  hideUnassignedOther: true,
+  hiddenMonths: JSON.parse(localStorage.getItem("tc01_hidden_months") || "[]"),
   master: JSON.parse(localStorage.getItem("tc01_master") || '{"target":[],"scrap":[],"price":[]}'),
   revenue: [],
   scrap: [],
@@ -23,13 +27,12 @@ const state = {
 };
 // ==================== [KẾT THÚC JS 1/30] ====================
 
-
 // ==================== [BẮT ĐẦU JS 2/30 - NHÓM 1B: FILTER STATE & CACHE] ====================
 const savedCustomCodes = JSON.parse(localStorage.getItem("tc01_custom_codes") || '["KT", "KS"]');
 const multiFilterState = {
   months: Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")),
   weeks: Array.from({ length: 53 }, (_, i) => String(i + 1).padStart(2, "0")),
-  projects: ["HOD Auto", "HOD Manual", "Seatheat", "Lumbar", "SBR", "Other"],
+  projects: [...PROJS],
   allCodes: [...savedCustomCodes],
   codes: [...savedCustomCodes]
 };
@@ -42,6 +45,7 @@ const _perfCache = {
   renderTimer: null
 };
 // ==================== [KẾT THÚC JS 2/30] ====================
+
 
 // ==================== [BẮT ĐẦU JS 3/30 - NHÓM 1C: KHO LƯU TRỮ INDEXEDDB] ====================
 const TC01_IDB = {
@@ -108,106 +112,19 @@ function normGroup(raw) {
   return "Other";
 }
 
+function getCurrentAdminPass() {
+  return localStorage.getItem("tc01_admin_pass") || ADMIN_EDIT_PASS;
+}
+
 function verifyAdminEditPass() {
   const pwd = prompt("🔒 Nhập MẬT KHẨU QUẢN TRỊ để thực hiện thao tác này:");
   if (pwd === null) return false;
-  if (pwd.trim() !== ADMIN_EDIT_PASS) {
+  if (pwd.trim() !== getCurrentAdminPass()) {
     alert("❌ Sai mật khẩu! Thao tác bị từ chối.");
     return false;
   }
   return true;
 }
-
-window.handleDirectRowAction = async function(op, prodDate, partNo, wc, scrapQty, reason) {
-  const cleanP = cleanPart(partNo);
-  const currentRow = state.scrap.find(r => r.prodDate === prodDate && cleanPart(r.partNo) === cleanP && Number(r.wc) === Number(wc) && (!reason || String(r.reason || "").trim() === reason));
-  const currentType = currentRow ? normGroup(currentRow.type) : "Other";
-  const currentPrice = (currentRow && scrapQty > 0) ? (Number(currentRow.scrapCost || 0) / scrapQty).toFixed(3) : "0";
-
-  if (!verifyAdminEditPass()) return;
-
-  if (op === "edit") {
-    const inpType = prompt(
-      `✏️ SỬA DỰ ÁN & ĐƠN GIÁ CHO MÃ [${cleanP}]:\nNhập tên Nhóm Dự Án (HOD Auto | HOD Manual | Seatheat | Lumbar | SBR):`,
-      currentType === "Other" ? "Seatheat" : currentType
-    );
-    if (inpType === null) return;
-    const validType = normGroup(inpType);
-
-    const inpPrice = prompt(
-      `💲 Nhập Đơn Giá mới ($) cho [${cleanP}] (WC ${wc}):\n(Giữ nguyên $${currentPrice} nếu chỉ đổi tên dự án)`,
-      currentPrice
-    );
-    if (inpPrice === null) return;
-    const newPrice = Number(inpPrice) || 0;
-
-    state.scrap.forEach(r => {
-      if (cleanPart(r.partNo) === cleanP) {
-        r.type = validType;
-        if (newPrice > 0 && Number(r.wc) === Number(wc)) {
-          r.scrapCost = Number(r.scrapQty || 0) * newPrice;
-        }
-      }
-    });
-    state.revenue.forEach(r => {
-      if (cleanPart(r.partNo) === cleanP) r.type = validType;
-    });
-
-    if (newPrice > 0) {
-      const existing = (state.master.scrap || []).find(s => cleanPart(s.partNo) === cleanP && Number(s.wc) === Number(wc));
-      if (existing) {
-        existing.type = validType;
-        existing.scrapPrice = newPrice;
-      } else {
-        state.master.scrap.push({ partNo: cleanP, wc: Number(wc), type: validType, scrapPrice: newPrice, effectiveDate: "1900-01-01" });
-      }
-    }
-
-    _perfCache.enrichedKey = "";
-    _perfCache.activeKey = "";
-    saveCache();
-    if (typeof recordIsoAudit === "function") {
-      recordIsoAudit("ISO 7.5 • Sửa trực tiếp", `Cập nhật [${cleanP}] -> Dự án: ${validType}, Giá: $${newPrice}`, cleanP);
-    }
-    renderAll();
-    toast(`✅ Đã cập nhật [${cleanP}] sang ${validType} ($${newPrice})!`);
-
-    if (state.gasUrl.startsWith("http") && !state.gasUrl.includes("DAN_MA_URL")) {
-      await fetch(state.gasUrl, {
-        method: "POST", mode: "no-cors",
-        body: JSON.stringify({
-          action: "updateSummaryRow", op: "edit",
-          prodDate, partNo: cleanP, wc: Number(wc), reason, newType: validType, newPrice, effDate: "1900-01-01"
-        })
-      });
-    }
-  } else if (op === "delete") {
-    if (!confirm(`⚠️ Xác nhận XÓA VĨNH VIỄN dòng [${prodDate} • ${cleanP} • WC ${wc}] khỏi Dashboard & Google Sheet?`)) return;
-
-    state.scrap = state.scrap.filter(r =>
-      !(r.prodDate === prodDate && cleanPart(r.partNo) === cleanP && Number(r.wc) === Number(wc) && (!reason || String(r.reason || "").trim() === reason))
-    );
-    _perfCache.enrichedKey = "";
-    _perfCache.activeKey = "";
-    saveCache();
-    if (typeof recordIsoAudit === "function") {
-      recordIsoAudit("ISO 7.5 • Xóa dòng trực tiếp", `Xóa [${prodDate} • ${cleanP} • WC ${wc}]`, cleanP);
-    }
-    renderAll();
-    toast(`🗑️ Đã xóa dòng [${cleanP} - ${prodDate}]!`);
-
-    if (state.gasUrl.startsWith("http") && !state.gasUrl.includes("DAN_MA_URL")) {
-      await fetch(state.gasUrl, {
-        method: "POST", mode: "no-cors",
-        body: JSON.stringify({
-          action: "updateSummaryRow", op: "delete",
-          prodDate, partNo: cleanP, wc: Number(wc), reason
-        })
-      });
-    }
-  }
-};
-// ==================== [KẾT THÚC JS 4A/30] ====================
 
 // ==================== [BẮT ĐẦU JS 4B/30 - NHÓM 2B: REWORK HÒA VỐN TỰ ĐỘNG & XÓA HÀNG LOẠT] ====================
 function getEffectiveLaborRate(targetDate) {
@@ -730,6 +647,10 @@ if (typeof getWeeksInSelectedMonths === "undefined") {
   };
 }
 
+function getAvailableProjectOptions() {
+  return state.hideUnassignedOther ? [...PROJS] : [...PROJS_WITH_OTHER];
+}
+
 function syncAllMultiSelectControls() {
   const yr = document.getElementById("selYear")?.value || String(new Date().getFullYear());
   const monthItems = Array.from({ length: 12 }, (_, i) => ({
@@ -742,10 +663,13 @@ function syncAllMultiSelectControls() {
   const weekItems = allowedWeeks.map(w => ({ value: w, label: `Tuần ${w}` }));
   createMultiSelectUI("msWrapWeek", weekItems, "weeks", "🗓️ Tất cả Tuần");
 
-  const projItems = PROJS_WITH_OTHER.map(p => ({ value: p, label: p }));
+  const availProjs = getAvailableProjectOptions();
+  if (state.hideUnassignedOther) {
+    multiFilterState.projects = multiFilterState.projects.filter(p => p !== "Other");
+  }
+  const projItems = availProjs.map(p => ({ value: p, label: p }));
   createMultiSelectUI("msWrapProject", projItems, "projects", "🏭 Tất cả Dự án");
 
-  // Tự động chèn ô lọc Code (KT, KS, ...) ngay cạnh ô Dự án
   const projWrap = document.getElementById("msWrapProject");
   if (projWrap && !document.getElementById("msWrapCode")) {
     const codeWrap = document.createElement("div");
@@ -812,7 +736,7 @@ function setAllMsItems(stateKey, selectAll) {
     const allowedWeeks = multiFilterState.months.length ? getWeeksInSelectedMonths(yr, multiFilterState.months) : [];
     multiFilterState.weeks = selectAll ? [...allowedWeeks] : [];
   } else if (stateKey === "projects") {
-    multiFilterState.projects = selectAll ? [...PROJS_WITH_OTHER] : [];
+    multiFilterState.projects = selectAll ? getAvailableProjectOptions() : [];
   } else if (stateKey === "codes") {
     multiFilterState.codes = selectAll ? [...multiFilterState.allCodes] : [];
   }
@@ -904,6 +828,7 @@ function getEnrichedScrapFast() {
   return list;
 }
 // ==================== [KẾT THÚC JS 9/30] ====================
+
 // ==================== [BẮT ĐẦU JS 10/30 - NHÓM 3D: LỌC DỮ LIỆU HOẠT ĐỘNG] ====================
 function matchSelectedCodes(row, excludedCodes) {
   if (!excludedCodes.length) return true;
@@ -915,9 +840,13 @@ function getActiveData() {
   const yr = document.getElementById("selYear")?.value || String(new Date().getFullYear());
   const exactD = document.getElementById("selExactDate")?.value || "";
   const kwF = String(document.getElementById("selKeyword")?.value || "").trim().toLowerCase();
+  const hideOther = Boolean(state.hideUnassignedOther);
+  const hiddenMonthSet = new Set(state.hiddenMonths || []);
 
   const filterSig = [
-    yr, exactD, kwF, state.revenue.length, state.scrap.length, state.priceMode,
+    yr, exactD, kwF, hideOther ? "HIDE_OTHER" : "SHOW_OTHER",
+    (state.hiddenMonths || []).join(","),
+    state.revenue.length, state.scrap.length, state.priceMode,
     multiFilterState.months.join(","), multiFilterState.weeks.join(","),
     multiFilterState.projects.join(","), multiFilterState.codes.join(",")
   ].join("|");
@@ -927,12 +856,26 @@ function getActiveData() {
   }
 
   const enrichedScrap = getEnrichedScrapFast();
-  const revY = state.revenue.filter(r => String(r.prodDate).startsWith(yr));
-  const scrY = enrichedScrap.filter(r => String(r.prodDate).startsWith(yr));
 
-  const monthSet = new Set(multiFilterState.months);
+  const revY = state.revenue.filter(r => {
+    if (!String(r.prodDate).startsWith(yr)) return false;
+    if (hiddenMonthSet.has(String(r.prodDate).slice(5, 7))) return false;
+    if (hideOther && normGroup(r.type) === "Other") return false;
+    return true;
+  });
+
+  const scrY = enrichedScrap.filter(r => {
+    if (!String(r.prodDate).startsWith(yr)) return false;
+    if (hiddenMonthSet.has(String(r.prodDate).slice(5, 7))) return false;
+    if (hideOther && normGroup(r.type) === "Other") return false;
+    return true;
+  });
+
+  const monthSet = new Set(multiFilterState.months.filter(m => !hiddenMonthSet.has(m)));
   const weekSet  = new Set(multiFilterState.weeks);
   const projSet  = new Set(multiFilterState.projects);
+  if (hideOther) projSet.delete("Other");
+
   const activeCodeSet = new Set(multiFilterState.codes.map(c => c.toUpperCase()));
   const excludedCodes = multiFilterState.allCodes
     .map(c => c.toUpperCase())
@@ -971,6 +914,8 @@ function getActiveData() {
   return result;
 }
 // ==================== [KẾT THÚC JS 10/30] ====================
+
+
 
 // ==================== [BẮT ĐẦU JS 11/30 - NHÓM 4A: PLUGIN SỐ LIỆU BIỂU ĐỒ] ====================
 function registerChartDataLabelsPlugin() {
@@ -2185,8 +2130,6 @@ function renderLeanSixSigmaChartsAndTables(m) {
   }
 }
 // ==================== [KẾT THÚC JS 18B/30] ====================
-
-
 
 
 // ==================== [BẮT ĐẦU JS 19A/30 - NHÓM 8A: KAIZEN 8D, MA TRẬN RỦI RO & TAB ISO AUDIT] ====================
@@ -3500,6 +3443,7 @@ async function exportIsoManagementReviewExcel() {
   toast("📑 Đã xuất hồ sơ ISO Management Review!");
 }
 // ==================== [KẾT THÚC JS 25/30] ====================
+
 // ==================== [BẮT ĐẦU JS 26/30 - NHÓM 11A: RENDER TRUNG TÂM & ĐỌC NGÀY CA ĐÊM] ====================
 function renderAll() {
   clearTimeout(_perfCache.renderTimer);
@@ -3518,6 +3462,7 @@ function renderAll() {
     renderAllParetoCharts(scrA, ippmRows);
     renderKaizenAndIso(scrA);
     if (typeof renderReworkHistoryInKaizen === "function") renderReworkHistoryInKaizen();
+    if (typeof renderAdminSecurityAndOtherStats === "function") renderAdminSecurityAndOtherStats();
     refreshMissingTableRows();
     if (typeof renderPriceHistoryTable === "function") renderPriceHistoryTable();
     if (typeof renderSplitUploadHistories === "function") renderSplitUploadHistories();
@@ -3679,7 +3624,435 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 // ==================== [KẾT THÚC JS 27/30] ====================
 
- // ==================== [BẮT ĐẦU JS 28/30 - NHÓM 12B: ADMIN & UPLOAD MASTER DATA] ====================
+  // ==================== [BẮT ĐẦU JS 28A/30 - NHÓM 12B1: KHÓA ADMIN & TÍNH TOÁN OTHER] ====================
+  window._adminTabUnlocked = false;
+
+  window.computeAdminOtherMetrics = function() {
+    const yr = document.getElementById("selYear")?.value || String(new Date().getFullYear());
+    const exactD = document.getElementById("selExactDate")?.value || "";
+    const monthSet = new Set(multiFilterState.months);
+    const weekSet  = new Set(multiFilterState.weeks);
+    const enrichedScrap = getEnrichedScrapFast();
+
+    const matchPeriod = (row, wStr) => {
+      if (!String(row.prodDate).startsWith(yr)) return false;
+      if (exactD) return String(row.prodDate) === exactD;
+      if (!monthSet.has(String(row.prodDate).slice(5, 7))) return false;
+      const w = wStr || String(getIsoWeekNumber(row.prodDate)).padStart(2, "0");
+      return weekSet.has(w);
+    };
+
+    let knownRev = 0, otherRev = 0, knownGoodPcs = 0, otherGoodPcs = 0;
+    state.revenue.forEach(r => {
+      if (!matchPeriod(r)) return;
+      const g = normGroup(r.type);
+      const rev = Number(r.revenue || 0);
+      const qty = Number(r.qty || 0);
+      if (g === "Other") { otherRev += rev; otherGoodPcs += qty; }
+      else { knownRev += rev; knownGoodPcs += qty; }
+    });
+
+    const isEolOnly = state.ippmMode === "EOL_ONLY";
+    let knownScrapCost = 0, otherScrapCost = 0, knownNgPcs = 0, otherNgPcs = 0;
+    const otherDayMap = {}, otherPartMap = {};
+
+    enrichedScrap.forEach(r => {
+      if (!matchPeriod(r, r._wStr)) return;
+      const g = normGroup(r.type);
+      const cost = Number(r.scrapCost || 0);
+      const sQty = Number(r.scrapQty || 0);
+      const countForIppm = !isEolOnly || (typeof isEolStationRow === "function" && isEolStationRow(r));
+
+      if (g === "Other") {
+        otherScrapCost += cost;
+        if (countForIppm) otherNgPcs += sQty;
+        if (sQty > 0 || cost > 0) {
+          otherDayMap[r.prodDate] = (otherDayMap[r.prodDate] || 0) + cost;
+          const pKey = cleanPart(r.partNo) || r.partNo;
+          if (!otherPartMap[pKey]) otherPartMap[pKey] = { partNo: pKey, qty: 0, cost: 0, wc: r.wc, reason: r.reason };
+          otherPartMap[pKey].qty += sQty;
+          otherPartMap[pKey].cost += cost;
+        }
+      } else {
+        knownScrapCost += cost;
+        if (countForIppm) knownNgPcs += sQty;
+      }
+    });
+
+    const grandRevWithOther   = knownRev + otherRev;
+    const grandScrapWithOther = knownScrapCost + otherScrapCost;
+    const rateWithoutOther    = knownRev > 0 ? (knownScrapCost / knownRev) * 100 : 0;
+    const rateWithOther       = grandRevWithOther > 0 ? (grandScrapWithOther / grandRevWithOther) * 100 : 0;
+
+    const outWithoutOther     = knownGoodPcs + knownNgPcs;
+    const outWithOther        = outWithoutOther + otherGoodPcs + otherNgPcs;
+    const ippmWithoutOther    = outWithoutOther > 0 ? Math.round((knownNgPcs / outWithoutOther) * 1e6) : 0;
+    const ippmWithOther       = outWithOther > 0 ? Math.round(((knownNgPcs + otherNgPcs) / outWithOther) * 1e6) : 0;
+
+    const activeDates = Object.keys(otherDayMap).sort();
+    const elapsedDays = Math.max(1, activeDates.length);
+    const latestDt    = activeDates[activeDates.length - 1] || `${yr}-12-01`;
+    const mNum        = Number(latestDt.slice(5, 7)) || 12;
+    const daysInMonth = new Date(Number(yr), mNum, 0).getDate();
+    const curDay      = Number(latestDt.slice(8, 10)) || elapsedDays;
+    const estWorkDays = Math.max(elapsedDays, Math.round(daysInMonth * (26 / 30)));
+    const remainDays  = curDay >= daysInMonth - 1 ? 0 : Math.max(0, estWorkDays - elapsedDays);
+    const dailyOtherBurn = otherScrapCost / elapsedDays;
+
+    return {
+      otherRev, otherScrapCost, otherNgPcs,
+      scrapSharePct: grandScrapWithOther > 0 ? (otherScrapCost / grandScrapWithOther) * 100 : 0,
+      revSharePct: grandRevWithOther > 0 ? (otherRev / grandRevWithOther) * 100 : 0,
+      ngSharePct: (knownNgPcs + otherNgPcs) > 0 ? (otherNgPcs / (knownNgPcs + otherNgPcs)) * 100 : 0,
+      rateWithOther, rateImpactDelta: rateWithOther - rateWithoutOther,
+      ippmWithoutOther, ippmWithOther, ippmImpactDelta: ippmWithOther - ippmWithoutOther,
+      activeDaysCount: activeDates.length, remainDays, dailyOtherBurn,
+      eomOtherScrap: otherScrapCost + dailyOtherBurn * remainDays,
+      topOtherParts: Object.values(otherPartMap).sort((a, b) => b.cost - a.cost).slice(0, 6)
+    };
+  };
+// ==================== [KẾT THÚC JS 28A/30] ====================
+  
+// ==================== [BẮT ĐẦU JS 28B/30 - NHÓM 12B2: GIAO DIỆN ADMIN STUDIO & ĐỔI PASS] ====================
+  window.renderAdminSecurityAndOtherStats = function() {
+    const tabAdmin = document.getElementById("tab-admin");
+    if (!tabAdmin) return;
+
+    let protectedWrap = document.getElementById("adminProtectedContent");
+    if (!protectedWrap) {
+      protectedWrap = document.createElement("div");
+      protectedWrap.id = "adminProtectedContent";
+      while (tabAdmin.firstChild) protectedWrap.appendChild(tabAdmin.firstChild);
+      tabAdmin.appendChild(protectedWrap);
+    }
+
+    let lockScreen = document.getElementById("adminLockScreen");
+    if (!lockScreen) {
+      lockScreen = document.createElement("div");
+      lockScreen.id = "adminLockScreen";
+      lockScreen.className = "card-glass";
+      lockScreen.style.cssText = "max-width:460px;margin:28px auto;padding:24px;text-align:center;border:1.5px solid rgba(56,189,248,0.5)";
+      lockScreen.innerHTML = `
+        <div style="font-size:38px;margin-bottom:8px">🔐</div>
+        <div style="font-size:16px;font-weight:900;margin-bottom:4px">KHU VỰC QUẢN TRỊ HỆ THỐNG (ADMIN)</div>
+        <div class="pill-sub" style="margin-bottom:14px">Vui lòng nhập mật khẩu quản trị để xem phân tích nội bộ và cấu hình hệ thống.</div>
+        <form id="frmUnlockAdmin" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <input type="password" id="inAdminUnlockPwd" class="input-glass" placeholder="Nhập mật khẩu Admin..." style="min-width:210px;text-align:center;font-weight:700" required />
+          <button type="submit" class="btn-cyan" style="padding:7px 18px">🔓 Mở Khóa Admin</button>
+        </form>`;
+      tabAdmin.insertBefore(lockScreen, protectedWrap);
+
+      document.getElementById("frmUnlockAdmin")?.addEventListener("submit", e => {
+        e.preventDefault();
+        const inp = document.getElementById("inAdminUnlockPwd");
+        if (!inp) return;
+        if (inp.value.trim() === getCurrentAdminPass()) {
+          window._adminTabUnlocked = true;
+          inp.value = "";
+          renderAdminSecurityAndOtherStats();
+          toast("🔓 Đã mở khóa khu vực Quản Trị Admin!");
+        } else {
+          toast("❌ Sai mật khẩu quản trị!");
+          inp.select();
+        }
+      });
+    }
+
+    lockScreen.style.display = window._adminTabUnlocked ? "none" : "block";
+    protectedWrap.style.display = window._adminTabUnlocked ? "block" : "none";
+    if (!window._adminTabUnlocked) return;
+
+    let adminStudio = document.getElementById("adminAdvancedStudio");
+    if (!adminStudio) {
+      adminStudio = document.createElement("div");
+      adminStudio.id = "adminAdvancedStudio";
+      adminStudio.style.marginBottom = "14px";
+      protectedWrap.insertBefore(adminStudio, protectedWrap.firstChild);
+    }
+
+    const d = computeAdminOtherMetrics();
+    const isHidden = Boolean(state.hideUnassignedOther);
+    const topRowsHtml = d.topOtherParts.map((p, idx) => `
+      <tr>
+        <td><b>#${idx + 1}</b></td>
+        <td><b class="txt-amber">${p.partNo}</b></td>
+        <td>WC ${p.wc}</td>
+        <td>${p.qty.toLocaleString()}</td>
+        <td><b>$${p.cost.toFixed(2)}</b></td>
+        <td>${d.otherScrapCost > 0 ? ((p.cost / d.otherScrapCost) * 100).toFixed(1) : 0}%</td>
+        <td>${p.reason || "-"}</td>
+      </tr>`).join("");
+
+    adminStudio.innerHTML = `
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="card-glass" style="border:1.5px solid ${isHidden ? "#10b981" : "#f59e0b"}">
+          <div class="card-hd" style="margin-bottom:6px">
+            <span>🙈 Điều Khiển Dữ Liệu Chưa Gán Dự Án (Other)</span>
+            <span class="${isHidden ? "iso-pill-verified" : "iso-pill-pending"}">${isHidden ? "🚫 ĐANG ẨN & LOẠI TRỪ" : "👁️ ĐANG CỘNG VÀO TỔNG"}</span>
+          </div>
+          <div class="pill-sub" style="font-size:11.5px;line-height:1.5;margin-bottom:10px">
+            Khi bật <b>Ẩn mã chưa có DA</b>, toàn bộ nhóm <code>Other</code> sẽ ẩn khỏi biểu đồ và <b>không tính vào</b> Doanh thu, Scrap Cost, IPPM, Lean Six Sigma.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" id="btnToggleHideOther" class="${isHidden ? "btn-emerald" : "btn-amber"}">
+              ${isHidden ? "👁️ Mở Lại Dữ Liệu Chưa Có DA" : "🙈 Ẩn Toàn Bộ Code Chưa Có DA"}
+            </button>
+            <button type="button" id="btnLockAdminNow" class="btn-red" style="padding:6px 12px">🔒 Khóa Lại Admin</button>
+          </div>
+        </div>
+        <div class="card-glass" style="border:1.5px solid rgba(56,189,248,0.45)">
+          <div class="card-hd" style="margin-bottom:6px">
+            <span>🔑 Đổi Mật Khẩu Quản Trị (Admin Password)</span>
+            <span class="pill-sub" style="font-size:11px">Bảo vệ Admin &amp; Thao tác Sửa/Xóa</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px">
+            <input type="password" id="inOldAdminPwd" class="input-glass" placeholder="Mật khẩu cũ..." />
+            <input type="password" id="inNewAdminPwd" class="input-glass" placeholder="Mật khẩu mới (≥4 ký tự)..." />
+            <button type="button" id="btnChangeAdminPwd" class="btn-cyan">💾 Đổi Pass</button>
+          </div>
+          <div class="pill-sub" style="font-size:11px;margin-top:7px">💡 Áp dụng chung cho mở khóa Admin, Sửa/Xóa dòng, Rework và Dọn dẹp hệ thống.</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:12px">
+        <div class="card-glass kpi-amber">
+          <div class="kpi-head"><span class="kpi-lbl" style="font-weight:700">💸 Thiệt Hại Scrap Chưa Có DA</span><span>🔥</span></div>
+          <div class="kpi-num txt-amber">$${Math.round(d.otherScrapCost).toLocaleString()}</div>
+          <div class="pill-sub" style="font-size:11px;margin-bottom:6px">Chiếm <b>${d.scrapSharePct.toFixed(1)}%</b> tổng Scrap • Rev Other: <b>$${Math.round(d.otherRev).toLocaleString()}</b> (${d.revSharePct.toFixed(1)}%)</div>
+          <div class="kpi-foot">
+            <div class="kv"><span>Tỷ lệ nếu tính Other</span><b>${d.rateWithOther.toFixed(2)}%</b></div>
+            <div class="kv" style="text-align:right"><span>Ảnh hưởng tỷ lệ xưởng</span><b class="${d.rateImpactDelta >= 0 ? "kpi-fail-red" : "txt-emerald"}">${d.rateImpactDelta >= 0 ? `+${d.rateImpactDelta.toFixed(2)}%` : `${d.rateImpactDelta.toFixed(2)}%`}</b></div>
+          </div>
+        </div>
+        <div class="card-glass kpi-purple">
+          <div class="kpi-head"><span class="kpi-lbl" style="font-weight:700">⚡ Ảnh Hưởng IPPM Nhóm Other</span><span>📊</span></div>
+          <div class="kpi-num txt-purple">${d.ippmImpactDelta >= 0 ? `+${d.ippmImpactDelta.toLocaleString()}` : d.ippmImpactDelta.toLocaleString()} IPPM</div>
+          <div class="pill-sub" style="font-size:11px;margin-bottom:6px">SL NG Other: <b>${d.otherNgPcs.toLocaleString()} pcs</b> (chiếm <b>${d.ngSharePct.toFixed(1)}%</b> tổng NG)</div>
+          <div class="kpi-foot">
+            <div class="kv"><span>IPPM khi ẩn Other</span><b>${d.ippmWithoutOther.toLocaleString()}</b></div>
+            <div class="kv" style="text-align:right"><span>IPPM khi tính Other</span><b>${d.ippmWithOther.toLocaleString()}</b></div>
+          </div>
+        </div>
+        <div class="card-glass kpi-cyan">
+          <div class="kpi-head"><span class="kpi-lbl" style="font-weight:700">🔮 Dự Báo Scrap Other Cuối Kỳ</span><span>📅</span></div>
+          <div class="kpi-num txt-cyan">$${Math.round(d.eomOtherScrap).toLocaleString()}</div>
+          <div class="pill-sub" style="font-size:11px;margin-bottom:6px">Tốc độ: <b>$${d.dailyOtherBurn.toFixed(1)}/ngày</b> (${d.activeDaysCount} ngày có lỗi)</div>
+          <div class="kpi-foot">
+            <div class="kv"><span>Đã phát sinh</span><b>$${Math.round(d.otherScrapCost).toLocaleString()}</b></div>
+            <div class="kv" style="text-align:right"><span>Dự kiến thêm (${d.remainDays}d)</span><b>+$${Math.round(d.dailyOtherBurn * d.remainDays).toLocaleString()}</b></div>
+          </div>
+        </div>
+      </div>
+
+      ${d.topOtherParts.length ? `
+        <div class="card-glass" style="padding:12px">
+          <div class="card-hd" style="margin-bottom:8px">
+            <span>📋 Top Mã Hàng Chưa Gán Dự Án (Other) Gây Chi Phí Cao Nhất</span>
+            <span class="pill-sub" style="font-size:11px">Gán Dự án trong Master Data để đưa vào báo cáo chuẩn</span>
+          </div>
+          <div class="tbl-scroll" style="max-height:240px">
+            <table>
+              <thead><tr><th>#</th><th>Mã Hàng</th><th>Công Đoạn</th><th>SL NG (pcs)</th><th>Chi Phí ($)</th><th>Tỷ Trọng Other</th><th>Lỗi Chính</th></tr></thead>
+              <tbody>${topRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>` : ""}`;
+
+    document.getElementById("btnToggleHideOther")?.addEventListener("click", () => {
+      const nextVal = !state.hideUnassignedOther;
+      state.hideUnassignedOther = nextVal;
+      localStorage.setItem("tc01_hide_other", nextVal ? "1" : "0");
+      if (nextVal) multiFilterState.projects = multiFilterState.projects.filter(p => p !== "Other");
+      else if (!multiFilterState.projects.includes("Other")) multiFilterState.projects.push("Other");
+      _perfCache.activeKey = "";
+      if (typeof recordIsoAudit === "function") {
+        recordIsoAudit("ISO 7.5 • Cấu hình Admin", nextVal ? "Bật Ẩn dữ liệu chưa có Dự án (Other)" : "Tắt Ẩn dữ liệu chưa có Dự án (Other)", "Other");
+      }
+      renderAll();
+      toast(nextVal ? "🙈 Đã ẩn & loại trừ dữ liệu chưa có Dự án!" : "👁️ Đã khôi phục dữ liệu chưa có Dự án!");
+    });
+
+    document.getElementById("btnLockAdminNow")?.addEventListener("click", () => {
+      window._adminTabUnlocked = false;
+      renderAdminSecurityAndOtherStats();
+toast("🔒 Đã khóa khu vực Admin!");
+});
+document.getElementById("btnChangeAdminPwd")?.addEventListener("click", () => {
+const oldPwd = document.getElementById("inOldAdminPwd")?.value.trim() || "";
+const newPwd = document.getElementById("inNewAdminPwd")?.value.trim() || "";
+if (oldPwd !== getCurrentAdminPass()) return toast("❌ Mật khẩu cũ không chính xác!");
+if (newPwd.length < 4) return toast("⚠️ Mật khẩu mới phải có ít nhất 4 ký tự!");
+localStorage.setItem("tc01_admin_pass", newPwd);
+document.getElementById("inOldAdminPwd").value = "";
+document.getElementById("inNewAdminPwd").value = "";
+if (typeof recordIsoAudit === "function") recordIsoAudit("ISO 7.5 • Bảo mật", "Đổi mật khẩu Admin", "Admin");
+toast("✅ Đã đổi mật khẩu quản trị thành công!");
+});
+};
+renderAdminSecurityAndOtherStats();
+// ==================== [KẾT THÚC JS 28B/30] ====================
+
+// ==================== [BẮT ĐẦU JS 28C/30 - NHÓM 12B3: CÔNG TẮC BẬT/TẮT THÁNG & DỌN DẸP DỮ LIỆU] ====================
+  window.toggleAdminMonthVisibility = function(mStr) {
+    const set = new Set(state.hiddenMonths || []);
+    const isCurrentlyHidden = set.has(mStr);
+    if (isCurrentlyHidden) set.delete(mStr);
+    else set.add(mStr);
+
+    state.hiddenMonths = Array.from(set).sort();
+    localStorage.setItem("tc01_hidden_months", JSON.stringify(state.hiddenMonths));
+    _perfCache.activeKey = "";
+    renderAll();
+    toast(isCurrentlyHidden ? `🟢 Đã BẬT hiển thị & tính toán Tháng ${Number(mStr)}!` : `🔴 Đã TẮT (ẩn & loại khỏi tổng) Tháng ${Number(mStr)}!`);
+  };
+
+  window.executeSelectiveCleanup = async function(cleanType, param1, param2, labelDesc) {
+    if (!verifyAdminEditPass()) return;
+    if (!confirm(`⚠️ Xác nhận XÓA VĨNH VIỄN: ${labelDesc} trên cả Web và Google Sheet?`)) return;
+
+    window._pauseAutoSyncUntil = Date.now() + 30000;
+    toast(`⏳ Đang xóa ${labelDesc} trên Google Sheet, vui lòng chờ 3-5 giây...`);
+
+    if (cleanType === "part") {
+      const targetPart = cleanPart(param1);
+      if (!targetPart) return toast("⚠️ Vui lòng nhập Mã hàng (Part Number) cần xóa!");
+      state.revenue = state.revenue.filter(r => cleanPart(r.partNo) !== targetPart);
+      state.scrap   = state.scrap.filter(r => cleanPart(r.partNo) !== targetPart);
+    } else if (cleanType === "other") {
+      state.revenue = state.revenue.filter(r => normGroup(r.type) !== "Other");
+      state.scrap   = state.scrap.filter(r => normGroup(r.type) !== "Other");
+    } else if (cleanType === "range") {
+      const fromDt = String(param1 || "").trim();
+      const toDt   = String(param2 || param1 || "").trim();
+      if (!fromDt || !toDt) return toast("⚠️ Vui lòng chọn đủ Từ ngày và Đến ngày!");
+      const d1 = fromDt <= toDt ? fromDt : toDt;
+      const d2 = fromDt <= toDt ? toDt : fromDt;
+      state.revenue = state.revenue.filter(r => r.prodDate < d1 || r.prodDate > d2);
+      state.scrap   = state.scrap.filter(r => r.prodDate < d1 || r.prodDate > d2);
+    }
+
+    _perfCache.enrichedKey = "";
+    _perfCache.activeKey = "";
+    saveCache();
+    renderAll();
+
+    if (state.gasUrl && state.gasUrl.startsWith("http") && !state.gasUrl.includes("DAN_MA_URL")) {
+      try {
+        const qs = new URLSearchParams({
+          action: "cleanupUnwantedData",
+          cleanType,
+          param1: param1 || "",
+          param2: param2 || ""
+        }).toString();
+        const sep = state.gasUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${state.gasUrl}${sep}${qs}`, { redirect: "follow" });
+        const rawTxt = await res.text();
+
+        if (rawTxt.trim().startsWith("<")) {
+          alert("⚠️ Google Apps Script đang trả về trang HTML. Hãy mở Apps Script -> Deploy -> Manage deployments -> Edit -> New version (Anyone)!");
+          return;
+        }
+
+        const json = JSON.parse(rawTxt);
+        if (json.status === "success") {
+          toast(`✅ Đã xóa vĩnh viễn trên Sheet: ${json.revDeleted || 0} dòng Revenue & ${json.scrDeleted || 0} dòng Scrap!`);
+        } else {
+          alert(`⚠️ Google Sheet báo lỗi: ${json.message || "Không xác định"}`);
+        }
+      } catch (e) {
+        alert(`⚠️ Lỗi kết nối Google Sheet khi xóa: ${e.message}`);
+      }
+    }
+  };
+
+  (function injectSelectiveCleanerBox() {
+    const protectedWrap = document.getElementById("adminProtectedContent");
+    if (!protectedWrap || document.getElementById("adminSelectiveCleanerCard")) return;
+
+    const cleanerCard = document.createElement("div");
+    cleanerCard.id = "adminSelectiveCleanerCard";
+    cleanerCard.className = "card-glass";
+    cleanerCard.style.cssText = "margin-bottom:12px;border:1.5px solid rgba(56,189,248,0.45)";
+
+    const renderSwitches = () => {
+      const hiddenSet = new Set(state.hiddenMonths || []);
+      const monthSwitchesHtml = Array.from({ length: 12 }, (_, i) => {
+        const mStr = String(i + 1).padStart(2, "0");
+        const isOn = !hiddenSet.has(mStr);
+        return `
+          <button type="button" onclick="toggleAdminMonthVisibility('${mStr}'); this.dataset.toggled='1'"
+            style="padding:6px 10px;border-radius:12px;font-size:11.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;
+            background:${isOn ? "rgba(16,185,129,0.18)" : "rgba(239,68,68,0.18)"};
+            border:1px solid ${isOn ? "#10b981" : "#ef4444"};
+            color:${isOn ? "#34d399" : "#fca5a5"}">
+            <span>T${i + 1}</span>
+            <b>${isOn ? "🟢 BẬT" : "🔴 TẮT"}</b>
+          </button>
+        `;
+      }).join("");
+
+      cleanerCard.innerHTML = `
+        <div class="card-hd" style="margin-bottom:8px">
+          <span>🎛️ Công Tắc Bật / Tắt Dữ Liệu Từng Tháng (Không Làm Mất Dữ Liệu Gốc)</span>
+          <span class="pill-sub" style="font-size:11px">Gạt TẮT để ẩn ngay tháng không muốn tính vào biểu đồ</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:6px;margin-bottom:14px" id="adminMonthSwitchGrid">
+          ${monthSwitchesHtml}
+        </div>
+
+        <div class="card-hd" style="margin-bottom:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1)">
+          <span>🧹 Xóa Vĩnh Viễn Dữ Liệu Thừa Trên Google Sheet</span>
+          <span class="pill-sub" style="font-size:11px">Chặn Kho BI nạp lại</span>
+        </div>
+        <div class="grid-3">
+          <div class="all-sub-box" style="padding:10px">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">1️⃣ Xóa Theo Mã Hàng (Part No)</div>
+            <div style="display:flex;gap:6px">
+              <input type="text" id="inCleanPartNo" class="input-glass" placeholder="Nhập mã hàng..." style="flex:1;min-width:0" />
+              <button type="button" id="btnCleanByPart" class="btn-red" style="padding:6px 11px">🗑️ Xóa Mã</button>
+            </div>
+          </div>
+          <div class="all-sub-box" style="padding:10px">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">2️⃣ Xóa Theo Khoảng Ngày</div>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+              <input type="date" id="inCleanFromDate" class="input-glass" style="padding:4px 8px;font-size:11px" />
+              <input type="date" id="inCleanToDate" class="input-glass" style="padding:4px 8px;font-size:11px" />
+              <button type="button" id="btnCleanByRange" class="btn-amber" style="padding:5px 10px">🗑️ Xóa Kỳ</button>
+            </div>
+          </div>
+          <div class="all-sub-box" style="padding:10px">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">3️⃣ Xóa Nhóm Chưa Gán Dự Án (Other)</div>
+            <button type="button" id="btnCleanAllOther" class="btn-red" style="width:100%">🔥 Xóa Sạch Dữ Liệu Other</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("adminMonthSwitchGrid")?.addEventListener("click", () => {
+        setTimeout(renderSwitches, 40);
+      });
+      document.getElementById("btnCleanByPart")?.addEventListener("click", () => {
+        const p = document.getElementById("inCleanPartNo")?.value.trim() || "";
+        executeSelectiveCleanup("part", p, "", `Toàn bộ dữ liệu mã hàng [${p.toUpperCase()}]`);
+      });
+      document.getElementById("btnCleanByRange")?.addEventListener("click", () => {
+        const d1 = document.getElementById("inCleanFromDate")?.value || "";
+        const d2 = document.getElementById("inCleanToDate")?.value || d1;
+        executeSelectiveCleanup("range", d1, d2, `Dữ liệu từ ${d1} đến ${d2}`);
+      });
+      document.getElementById("btnCleanAllOther")?.addEventListener("click", () => {
+        executeSelectiveCleanup("other", "Other", "", "Toàn bộ dữ liệu chưa gán Dự án (Other)");
+      });
+    };
+
+    const studio = document.getElementById("adminAdvancedStudio");
+    if (studio) studio.insertAdjacentElement("afterend", cleanerCard);
+    else protectedWrap.insertBefore(cleanerCard, protectedWrap.firstChild);
+    renderSwitches();
+  })();
+// ==================== [KẾT THÚC JS 28C/30] ====================
+
+
+// ==================== [BẮT ĐẦU JS 28D/30 - NHÓM 12B4: KẾT NỐI URL, BACKUP & MASTER DATA] ====================
   const inGas = document.getElementById("inGasUrl");
   if (inGas) inGas.value = state.gasUrl;
   document.getElementById("btnSaveUrl")?.addEventListener("click", () => {
@@ -3707,7 +4080,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnClearAll")?.addEventListener("click", () => executeClear("all", "Xóa toàn bộ dữ liệu hệ thống"));
 
   document.getElementById("inMaster")?.addEventListener("change", async e => {
-    const f = e.target.files[0];
+    const f = e.target.files?.[0];
     if (!f) return;
     const stEl = document.getElementById("stMaster");
     stEl.textContent = `⏳ Đang phân tích cấu trúc file ${f.name}...`;
@@ -3811,7 +4184,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     toast(`☁️ Đã cập nhật ${st.total} dòng Master Data lên Google Sheet!`);
   });
-// ==================== [KẾT THÚC JS 28/30] ====================
+// ==================== [KẾT THÚC JS 28D/30] ====================
+
 
 // ==================== [BẮT ĐẦU JS 29/30 - NHÓM 12C: UPLOAD FILE REVENUE (CHỐNG TRÙNG 2 LỚP)] ====================
   document.getElementById("inRev")?.addEventListener("change", async e => {
