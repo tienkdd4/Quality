@@ -763,7 +763,7 @@ body.light-theme .btn-theme-pill { background: #ffffff !important; color: #0f172
 body.light-theme .lss-info-btn { background: #f1f5f9 !important; color: #0284c7 !important; border-color: #bae6fd !important; }
 /* ==================== [KẾT THÚC CSS 6A/6] ==================== */
 
-/* ==================== [BẮT ĐẦU CSS 6B/6: GIAO DIỆN TỐI NỔI 3D & HIỆU ỨNG MƯỢT CHUẨN IOS] ==================== */
+/* ==================== [BẮT ĐẦU CSS 6B/6: GIAO DIỆN TỐI NỔI 3D & HIỆU ỨNG IOS] ==================== */
 body:not(.light-theme) {
   background-color: #06080c !important;
   background-image:
@@ -783,7 +783,6 @@ body:not(.light-theme) .app-wrap {
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85) !important;
 }
 
-/* Header tối nổi khối 3D */
 body:not(.light-theme) .hero-header {
   background: linear-gradient(155deg, rgba(36, 43, 59, 0.94) 0%, rgba(19, 24, 34, 0.98) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.13) !important;
@@ -795,7 +794,6 @@ body:not(.light-theme) .hero-header {
     inset 0 1.5px 1px rgba(255, 255, 255, 0.22) !important;
 }
 
-/* Thẻ Card 3D nổi bật rõ rệt so với nền tối */
 body:not(.light-theme) .card-glass {
   background: linear-gradient(160deg, rgba(38, 46, 63, 0.92) 0%, rgba(21, 26, 37, 0.97) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
@@ -806,73 +804,82 @@ body:not(.light-theme) .card-glass {
     0 18px 36px -6px rgba(0, 0, 0, 0.82),
     0 6px 14px -3px rgba(0, 0, 0, 0.6),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.2) !important;
-  transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s ease !important;
-  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.24s ease !important;
 }
 
-body:not(.light-theme) .card-glass:hover {
-  transform: translateY(-5px) scale(1.006) !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
-  border-top-color: rgba(255, 255, 255, 0.45) !important;
-  box-shadow:
-    0 26px 48px -6px rgba(0, 0, 0, 0.9),
-    0 8px 22px rgba(56, 189, 248, 0.16),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.3) !important;
+@media (hover: hover) {
+  body:not(.light-theme) .card-glass:hover {
+    transform: translate3d(0, -5px, 0) scale(1.006) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    border-top-color: rgba(255, 255, 255, 0.45) !important;
+    box-shadow:
+      0 26px 48px -6px rgba(0, 0, 0, 0.9),
+      0 8px 22px rgba(56, 189, 248, 0.16),
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.3) !important;
+  }
+  button:hover:not(:disabled),
+  .nav-btn:hover,
+  .ms-trigger:hover {
+    transform: translate3d(0, -2px, 0) scale(1.015) !important;
+    filter: brightness(1.08);
+  }
 }
 
-/* Phản hồi lún nhẹ chuẩn iOS khi chạm/bấm vào thẻ tương tác */
-body:not(.light-theme) .clickable-kpi:active,
-body:not(.light-theme) .rsn-item:active,
-body:not(.light-theme) .leg-row:active {
-  transform: scale(0.975) translateY(-1px) !important;
-  transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1) !important;
+button,
+.nav-btn,
+.ms-trigger,
+.lss-info-btn {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, background 0.18s ease !important;
+  touch-action: manipulation;
 }
 
-/* Các thẻ KPI dự án nổi khối 3D */
+button:active:not(:disabled),
+.nav-btn:active,
+.ms-trigger:active,
+.lss-info-btn:active,
+body:not(.light-theme) .clickable-kpi:active {
+  transform: scale3d(0.96, 0.96, 1) !important;
+  filter: brightness(0.94);
+  transition: transform 0.08s ease-out !important;
+}
+
 body:not(.light-theme) .card-glass.kpi-cyan {
   background: linear-gradient(155deg, rgba(25, 56, 61, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
   border-top: 1.5px solid rgba(45, 212, 191, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-cyan .kpi-num { color: #2dd4bf !important; text-shadow: 0 0 18px rgba(45, 212, 191, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-cyan .kpi-num { color: #2dd4bf !important; }
 
 body:not(.light-theme) .card-glass.kpi-emerald {
   background: linear-gradient(155deg, rgba(25, 49, 73, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
   border-top: 1.5px solid rgba(56, 189, 248, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-emerald .kpi-num { color: #38bdf8 !important; text-shadow: 0 0 18px rgba(56, 189, 248, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-emerald .kpi-num { color: #38bdf8 !important; }
 
 body:not(.light-theme) .card-glass.kpi-amber {
   background: linear-gradient(155deg, rgba(61, 46, 25, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
   border-top: 1.5px solid rgba(251, 191, 36, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-amber .kpi-num { color: #fbbf24 !important; text-shadow: 0 0 18px rgba(251, 191, 36, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-amber .kpi-num { color: #fbbf24 !important; }
 
 body:not(.light-theme) .card-glass.kpi-purple {
   background: linear-gradient(155deg, rgba(49, 33, 73, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
   border-top: 1.5px solid rgba(192, 132, 252, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-purple .kpi-num { color: #c084fc !important; text-shadow: 0 0 18px rgba(192, 132, 252, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-purple .kpi-num { color: #c084fc !important; }
 
 body:not(.light-theme) .card-glass.kpi-pink {
   background: linear-gradient(155deg, rgba(63, 28, 52, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
   border-top: 1.5px solid rgba(244, 114, 182, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-pink .kpi-num { color: #f472b6 !important; text-shadow: 0 0 18px rgba(244, 114, 182, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-pink .kpi-num { color: #f472b6 !important; }
 
 body:not(.light-theme) .card-glass.card-fail-border {
   background: linear-gradient(155deg, rgba(68, 22, 34, 0.94) 0%, rgba(22, 24, 35, 0.98) 68%) !important;
   border: 1.5px solid rgba(244, 63, 94, 0.82) !important;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85), 0 0 26px rgba(244, 63, 94, 0.28) !important;
 }
-body:not(.light-theme) .card-glass .kpi-num.kpi-fail-red {
-  color: #fb7185 !important;
-  text-shadow: 0 0 16px rgba(251, 113, 133, 0.4) !important;
-}
-
-/* Các khối phụ bên trong thẻ nổi 3D */
+body:not(.light-theme) .card-glass .kpi-num.kpi-fail-red { color: #fb7185 !important; }
+/* ==================== [KẾT THÚC CSS 6B/6] ==================== */
+/* ==================== [BẮT ĐẦU CSS 6C/6: KHỐI PHỤ 3D & RESPONSIVE MOBILE SIÊU MƯỢT] ==================== */
 body:not(.light-theme) .all-kpi-hero {
   background: linear-gradient(160deg, rgba(36, 44, 60, 0.94) 0%, rgba(19, 24, 34, 0.98) 100%) !important;
 }
@@ -892,43 +899,7 @@ body:not(.light-theme) .lss-guide-box {
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-top: 1.5px solid rgba(255, 255, 255, 0.22) !important;
   border-radius: 16px !important;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, border-color 0.24s ease !important;
-}
-
-body:not(.light-theme) .rsn-item:hover,
-body:not(.light-theme) .leg-row:hover {
-  transform: translateX(3px) !important;
-  border-color: rgba(56, 189, 248, 0.35) !important;
-}
-
-/* Hiệu ứng Nút Bấm & Menu chạm/rê chuột mượt như iOS */
-button,
-.nav-btn,
-.ms-trigger,
-.lss-info-btn {
-  transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.22s ease,
-    background 0.22s ease !important;
-  will-change: transform;
-}
-
-button:hover:not(:disabled),
-.nav-btn:hover,
-.ms-trigger:hover {
-  transform: translateY(-2px) scale(1.015) !important;
-  filter: brightness(1.08);
-}
-
-button:active:not(:disabled),
-.nav-btn:active,
-.ms-trigger:active,
-.lss-info-btn:active {
-  transform: scale(0.955) translateY(0px) !important;
-  filter: brightness(0.94);
-  transition: transform 0.09s cubic-bezier(0.2, 0, 0, 1) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
 body:not(.light-theme) .input-glass,
@@ -938,36 +909,144 @@ body:not(.light-theme) .pill-box {
   background: linear-gradient(165deg, rgba(40, 48, 65, 0.92), rgba(22, 27, 38, 0.97)) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   border-top: 1.5px solid rgba(255, 255, 255, 0.26) !important;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
 body:not(.light-theme) .nav-btn.active {
   background: linear-gradient(135deg, #38bdf8, #818cf8) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.45) !important;
-  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
+  box-shadow: 0 6px 16px rgba(56, 189, 248, 0.4) !important;
 }
 
 body:not(.light-theme) table th { background: rgba(28, 34, 46, 0.96) !important; }
-body:not(.light-theme) table tbody tr { transition: background 0.18s ease !important; }
 body:not(.light-theme) table tbody tr:nth-child(odd) { background: rgba(255, 255, 255, 0.015) !important; }
 body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.04) !important; }
-body:not(.light-theme) table tbody tr:hover { background: rgba(56, 189, 248, 0.14) !important; }
 
-/* RESPONSIVE MOBILE & TABLET */
 @media (max-width: 1150px) {
   .dash-top-grid { grid-template-columns: 1fr; }
   .proj-5-grid, #projTop3ScrapSection, #ippmProj5Grid, #ippmProjTop3Section { grid-template-columns: repeat(2, 1fr); }
   .grid-3, .deep-grid-top { grid-template-columns: 1fr; }
 }
 
+/* RESPONSIVE MOBILE: GỌN HEADER, KHÍT VIỀN & CUỘN 120FPS */
 @media (max-width: 768px) {
-  body { padding: 6px !important; }
-  .hero-header { padding: 12px 10px !important; }
+  html, body {
+    overflow-x: hidden !important;
+    padding: 4px !important;
+    background-attachment: scroll !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-wrap {
+    padding: 8px !important;
+    border-radius: 20px !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    box-shadow: none !important;
+  }
+
+  /* Giảm bóng đổ phức tạp trên mobile để cuộn trang siêu mượt */
+  body:not(.light-theme) .card-glass {
+    border-radius: 18px !important;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  }
+
+  .hero-header {
+    padding: 10px !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+  }
+
+  .hero-top {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .hero-title-wrap { order: 1 !important; text-align: center !important; }
+  .hero-sub { font-size: 10px !important; }
+  .main-title { font-size: 15px !important; line-height: 1.25 !important; }
   .hero-quote-box { display: none !important; }
-  .main-title { font-size: 15px !important; }
-  .proj-5-grid, #projTop3ScrapSection, #ippmProj5Grid, #ippmProjTop3Section, .grid-2 { grid-template-columns: 1fr !important; }
-  .filter-group { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; }
+
+  .hero-status-left {
+    order: 2 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .hero-status-left .pill-box {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 6px 8px !important;
+    border-radius: 12px !important;
+  }
+  .hero-status-left .pill-main { font-size: 11.5px !important; }
+  .hero-status-left .pill-sub { font-size: 9.5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+  /* Thanh Tab cuộn ngang 1 dòng duy nhất */
+  .nav-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 2px 0 8px 0 !important;
+    margin-bottom: 8px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none !important; }
+
+  .nav-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+    border-radius: 999px !important;
+  }
+
+  /* Bộ lọc 2 cột vừa khít 100%, không tràn viền phải */
+  .filter-bar { width: 100% !important; padding: 0 !important; }
+  .filter-group {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .filter-group > *,
+  .ms-wrap,
+  .ms-trigger,
+  .filter-group .input-glass,
+  .filter-group select,
+  .filter-group input,
+  .filter-group button {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: 11.5px !important;
+    padding: 7px 9px !important;
+  }
+
+  #selPriceMode,
+  #selKeyword { grid-column: span 2 !important; }
+
+  .ms-panel { width: min(290px, 88vw) !important; left: 0 !important; right: auto !important; }
+
+  .proj-5-grid,
+  #projTop3ScrapSection,
+  #ippmProj5Grid,
+  #ippmProjTop3Section,
+  .grid-2,
+  .grid-3 { grid-template-columns: 1fr !important; }
+
+  .tbl-scroll { -webkit-overflow-scrolling: touch; }
   .chart-area { height: 210px !important; }
 }
-/* ==================== [KẾT THÚC CSS 6B/6] ==================== */
+/* ==================== [KẾT THÚC CSS 6C/6] ==================== */
