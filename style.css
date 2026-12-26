@@ -762,104 +762,196 @@ body.light-theme table tbody tr:hover { background: #e0f2fe !important; }
 body.light-theme .btn-theme-pill { background: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
 body.light-theme .lss-info-btn { background: #f1f5f9 !important; color: #0284c7 !important; border-color: #bae6fd !important; }
 /* ==================== [KẾT THÚC CSS 6A/6] ==================== */
-/* ==================== [BẮT ĐẦU CSS 6B/6: GIAO DIỆN TỐI NEON 3D & RESPONSIVE MOBILE] ==================== */
+
+/* ==================== [BẮT ĐẦU CSS 6B/6: GIAO DIỆN TỐI NỔI 3D & HIỆU ỨNG MƯỢT CHUẨN IOS] ==================== */
 body:not(.light-theme) {
-  background: radial-gradient(circle at 50% 0%, #141418 0%, #09090b 65%, #000000 100%) !important;
+  background-color: #06080c !important;
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 84% 72%, rgba(139, 92, 246, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 50% 0%, #10141e 0%, #06080c 68%, #030406 100%) !important;
+  background-attachment: fixed !important;
   color: #f8fafc !important;
-}
-body:not(.light-theme) .app-wrap {
-  background: rgba(12, 12, 15, 0.75) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-}
-body:not(.light-theme) .hero-header {
-  background: linear-gradient(145deg, #16161b 0%, #0c0c0f 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
-}
-body:not(.light-theme) .card-glass {
-  background: linear-gradient(155deg, #1b1b21 0%, #111115 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.32) !important;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.9), 0 4px 12px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body:not(.light-theme) .card-glass.kpi-cyan {
-  background: linear-gradient(150deg, rgba(0, 245, 212, 0.14) 0%, #17181d 48%, #101114 100%) !important;
-  border-color: rgba(0, 245, 212, 0.32) !important;
-  border-top: 1.5px solid rgba(0, 245, 212, 0.55) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88), 0 0 18px rgba(0, 245, 212, 0.1), inset 0 1px 1px rgba(0, 245, 212, 0.25) !important;
+body:not(.light-theme) .app-wrap {
+  background: rgba(11, 14, 21, 0.58) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 30px !important;
+  padding: 16px !important;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85) !important;
 }
-body:not(.light-theme) .card-glass.kpi-cyan .kpi-num { color: #2dd4bf !important; text-shadow: 0 0 14px rgba(45, 212, 191, 0.35) !important; }
+
+/* Header tối nổi khối 3D */
+body:not(.light-theme) .hero-header {
+  background: linear-gradient(155deg, rgba(36, 43, 59, 0.94) 0%, rgba(19, 24, 34, 0.98) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 26px !important;
+  box-shadow:
+    0 22px 44px -6px rgba(0, 0, 0, 0.8),
+    0 6px 16px -2px rgba(0, 0, 0, 0.55),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Thẻ Card 3D nổi bật rõ rệt so với nền tối */
+body:not(.light-theme) .card-glass {
+  background: linear-gradient(160deg, rgba(38, 46, 63, 0.92) 0%, rgba(21, 26, 37, 0.97) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.32) !important;
+  border-bottom: 1.5px solid rgba(0, 0, 0, 0.65) !important;
+  border-radius: 24px !important;
+  box-shadow:
+    0 18px 36px -6px rgba(0, 0, 0, 0.82),
+    0 6px 14px -3px rgba(0, 0, 0, 0.6),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.2) !important;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease !important;
+  will-change: transform;
+}
+
+body:not(.light-theme) .card-glass:hover {
+  transform: translateY(-5px) scale(1.006) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  border-top-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow:
+    0 26px 48px -6px rgba(0, 0, 0, 0.9),
+    0 8px 22px rgba(56, 189, 248, 0.16),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Phản hồi lún nhẹ chuẩn iOS khi chạm/bấm vào thẻ tương tác */
+body:not(.light-theme) .clickable-kpi:active,
+body:not(.light-theme) .rsn-item:active,
+body:not(.light-theme) .leg-row:active {
+  transform: scale(0.975) translateY(-1px) !important;
+  transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+/* Các thẻ KPI dự án nổi khối 3D */
+body:not(.light-theme) .card-glass.kpi-cyan {
+  background: linear-gradient(155deg, rgba(25, 56, 61, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
+  border-top: 1.5px solid rgba(45, 212, 191, 0.62) !important;
+}
+body:not(.light-theme) .card-glass.kpi-cyan .kpi-num { color: #2dd4bf !important; text-shadow: 0 0 18px rgba(45, 212, 191, 0.35) !important; }
 
 body:not(.light-theme) .card-glass.kpi-emerald {
-  background: linear-gradient(150deg, rgba(56, 189, 248, 0.15) 0%, #17181d 48%, #101114 100%) !important;
-  border-color: rgba(56, 189, 248, 0.32) !important;
-  border-top: 1.5px solid rgba(56, 189, 248, 0.55) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88), 0 0 18px rgba(56, 189, 248, 0.1), inset 0 1px 1px rgba(56, 189, 248, 0.25) !important;
+  background: linear-gradient(155deg, rgba(25, 49, 73, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
+  border-top: 1.5px solid rgba(56, 189, 248, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-emerald .kpi-num { color: #38bdf8 !important; text-shadow: 0 0 14px rgba(56, 189, 248, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-emerald .kpi-num { color: #38bdf8 !important; text-shadow: 0 0 18px rgba(56, 189, 248, 0.35) !important; }
 
 body:not(.light-theme) .card-glass.kpi-amber {
-  background: linear-gradient(150deg, rgba(251, 191, 36, 0.14) 0%, #17181d 48%, #101114 100%) !important;
-  border-color: rgba(251, 191, 36, 0.32) !important;
-  border-top: 1.5px solid rgba(251, 191, 36, 0.55) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88), 0 0 18px rgba(251, 191, 36, 0.1), inset 0 1px 1px rgba(251, 191, 36, 0.25) !important;
+  background: linear-gradient(155deg, rgba(61, 46, 25, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
+  border-top: 1.5px solid rgba(251, 191, 36, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-amber .kpi-num { color: #fbbf24 !important; text-shadow: 0 0 14px rgba(251, 191, 36, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-amber .kpi-num { color: #fbbf24 !important; text-shadow: 0 0 18px rgba(251, 191, 36, 0.35) !important; }
 
 body:not(.light-theme) .card-glass.kpi-purple {
-  background: linear-gradient(150deg, rgba(168, 85, 247, 0.16) 0%, #17181d 48%, #101114 100%) !important;
-  border-color: rgba(168, 85, 247, 0.34) !important;
-  border-top: 1.5px solid rgba(168, 85, 247, 0.58) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88), 0 0 18px rgba(168, 85, 247, 0.12), inset 0 1px 1px rgba(168, 85, 247, 0.25) !important;
+  background: linear-gradient(155deg, rgba(49, 33, 73, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
+  border-top: 1.5px solid rgba(192, 132, 252, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-purple .kpi-num { color: #c084fc !important; text-shadow: 0 0 14px rgba(192, 132, 252, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-purple .kpi-num { color: #c084fc !important; text-shadow: 0 0 18px rgba(192, 132, 252, 0.35) !important; }
 
 body:not(.light-theme) .card-glass.kpi-pink {
-  background: linear-gradient(150deg, rgba(244, 114, 182, 0.15) 0%, #17181d 48%, #101114 100%) !important;
-  border-color: rgba(244, 114, 182, 0.32) !important;
-  border-top: 1.5px solid rgba(244, 114, 182, 0.55) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.88), 0 0 18px rgba(244, 114, 182, 0.1), inset 0 1px 1px rgba(244, 114, 182, 0.25) !important;
+  background: linear-gradient(155deg, rgba(63, 28, 52, 0.93) 0%, rgba(20, 26, 37, 0.98) 68%) !important;
+  border-top: 1.5px solid rgba(244, 114, 182, 0.62) !important;
 }
-body:not(.light-theme) .card-glass.kpi-pink .kpi-num { color: #f472b6 !important; text-shadow: 0 0 14px rgba(244, 114, 182, 0.35) !important; }
+body:not(.light-theme) .card-glass.kpi-pink .kpi-num { color: #f472b6 !important; text-shadow: 0 0 18px rgba(244, 114, 182, 0.35) !important; }
 
 body:not(.light-theme) .card-glass.card-fail-border {
-  background: linear-gradient(150deg, rgba(244, 63, 94, 0.18) 0%, #181417 48%, #110e10 100%) !important;
-  border: 1.5px solid rgba(244, 63, 94, 0.85) !important;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.9), 0 0 20px rgba(244, 63, 94, 0.25) !important;
+  background: linear-gradient(155deg, rgba(68, 22, 34, 0.94) 0%, rgba(22, 24, 35, 0.98) 68%) !important;
+  border: 1.5px solid rgba(244, 63, 94, 0.82) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85), 0 0 26px rgba(244, 63, 94, 0.28) !important;
 }
 body:not(.light-theme) .card-glass .kpi-num.kpi-fail-red {
   color: #fb7185 !important;
-  text-shadow: 0 0 14px rgba(251, 113, 133, 0.4) !important;
+  text-shadow: 0 0 16px rgba(251, 113, 133, 0.4) !important;
 }
 
+/* Các khối phụ bên trong thẻ nổi 3D */
+body:not(.light-theme) .all-kpi-hero {
+  background: linear-gradient(160deg, rgba(36, 44, 60, 0.94) 0%, rgba(19, 24, 34, 0.98) 100%) !important;
+}
+body:not(.light-theme) .all-kpi-main {
+  background: linear-gradient(155deg, rgba(25, 50, 60, 0.88), rgba(17, 24, 36, 0.97)) !important;
+  border: 1px solid rgba(45, 212, 191, 0.42) !important;
+  border-top: 1.5px solid rgba(45, 212, 191, 0.65) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.16) !important;
+}
 body:not(.light-theme) .all-sub-box,
 body:not(.light-theme) .rsn-item,
 body:not(.light-theme) .iso-8d-box,
 body:not(.light-theme) .deep-insight-card,
 body:not(.light-theme) .lss-guide-box {
-  background: linear-gradient(160deg, #1f1f25 0%, #141418 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-top-color: rgba(255, 255, 255, 0.26) !important;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(160deg, rgba(41, 49, 66, 0.84) 0%, rgba(24, 29, 41, 0.95) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, border-color 0.24s ease !important;
+}
+
+body:not(.light-theme) .rsn-item:hover,
+body:not(.light-theme) .leg-row:hover {
+  transform: translateX(3px) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+/* Hiệu ứng Nút Bấm & Menu chạm/rê chuột mượt như iOS */
+button,
+.nav-btn,
+.ms-trigger,
+.lss-info-btn {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.22s ease,
+    background 0.22s ease !important;
+  will-change: transform;
+}
+
+button:hover:not(:disabled),
+.nav-btn:hover,
+.ms-trigger:hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  filter: brightness(1.08);
+}
+
+button:active:not(:disabled),
+.nav-btn:active,
+.ms-trigger:active,
+.lss-info-btn:active {
+  transform: scale(0.955) translateY(0px) !important;
+  filter: brightness(0.94);
+  transition: transform 0.09s cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
 body:not(.light-theme) .input-glass,
 body:not(.light-theme) .ms-trigger,
 body:not(.light-theme) .nav-btn,
 body:not(.light-theme) .pill-box {
-  background: #18181d !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  background: linear-gradient(165deg, rgba(40, 48, 65, 0.92), rgba(22, 27, 38, 0.97)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
+
 body:not(.light-theme) .nav-btn.active {
-  background: #ffffff !important;
-  color: #09090b !important;
-  border-color: #ffffff !important;
+  background: linear-gradient(135deg, #38bdf8, #818cf8) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
 }
-body:not(.light-theme) table th { background: #1c1c22 !important; }
+
+body:not(.light-theme) table th { background: rgba(28, 34, 46, 0.96) !important; }
+body:not(.light-theme) table tbody tr { transition: background 0.18s ease !important; }
 body:not(.light-theme) table tbody tr:nth-child(odd) { background: rgba(255, 255, 255, 0.015) !important; }
-body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.055) !important; }
+body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.04) !important; }
 body:not(.light-theme) table tbody tr:hover { background: rgba(56, 189, 248, 0.14) !important; }
 
 /* RESPONSIVE MOBILE & TABLET */
