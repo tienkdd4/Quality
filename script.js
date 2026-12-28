@@ -126,6 +126,89 @@ function verifyAdminEditPass() {
   return true;
 }
 
+window.handleDirectRowAction = async function(op, prodDate, partNo, wc, scrapQty, reason) {
+  if (!verifyAdminEditPass()) return;
+  const cleanP = cleanPart(partNo);
+  const wcNum = Number(wc || 0);
+
+  if (op === "edit") {
+    const curRow = state.scrap.find(r => cleanPart(r.partNo) === cleanP && Number(r.wc || 0) === wcNum)
+      || state.revenue.find(r => cleanPart(r.partNo) === cleanP);
+    const curProj = curRow ? normGroup(curRow.type) : "Other";
+    const curPrice = lookupEffectiveUnitPrice(cleanP, wcNum, prodDate, state.priceMode);
+
+    const newProjRaw = prompt(
+      `✏️ GÁN DỰ ÁN CHO MÃ [${cleanP}] (WC ${wcNum}):\nNhập 1 trong 5 tên: HOD Auto | HOD Manual | Seatheat | Lumbar | SBR`,
+      curProj
+    );
+    if (newProjRaw === null) return;
+    const newType = normGroup(newProjRaw);
+
+    const newPriceRaw = prompt(
+      `💲 ĐƠN GIÁ SCRAP ($) CHO [${cleanP}] (WC ${wcNum}) — Để nguyên nếu không đổi:`,
+      String(curPrice || 0)
+    );
+    if (newPriceRaw === null) return;
+    const newPrice = Number(newPriceRaw) || 0;
+    const effDate = prodDate || new Date().toISOString().slice(0, 10);
+
+    // Cập nhật trên Web (Master + Revenue + Scrap)
+    let foundMs = false;
+    (state.master.scrap || []).forEach(s => {
+      if (cleanPart(s.partNo) === cleanP && (Number(s.wc || 0) === wcNum || wcNum === 0)) {
+        s.type = newType;
+        if (newPrice > 0) { s.scrapPrice = newPrice; s.effectiveDate = effDate; }
+        foundMs = true;
+      }
+    });
+    if (!foundMs) {
+      if (!Array.isArray(state.master.scrap)) state.master.scrap = [];
+      state.master.scrap.push({ projectCode: "", partNo: cleanP, type: newType, wc: wcNum, scrapPrice: newPrice, effectiveDate: effDate });
+    }
+
+    state.revenue.forEach(r => { if (cleanPart(r.partNo) === cleanP) r.type = newType; });
+    state.scrap.forEach(s => { if (cleanPart(s.partNo) === cleanP) s.type = newType; });
+
+    _perfCache.enrichedKey = "";
+    _perfCache.activeKey = "";
+    saveCache();
+    if (typeof recordIsoAudit === "function") {
+      recordIsoAudit("ISO 7.5 • Gán Dự án", `Gán mã [${cleanP}] -> ${newType} (Giá: $${newPrice})`, cleanP);
+    }
+    renderAll();
+    toast(`✅ Đã gán [${cleanP}] vào dự án ${newType}!`);
+
+    if (state.gasUrl && state.gasUrl.startsWith("http")) {
+      await fetch(state.gasUrl, {
+        method: "POST", mode: "no-cors",
+        body: JSON.stringify({ action: "updateSummaryRow", op: "edit", prodDate, partNo: cleanP, wc: wcNum, reason, newType, newPrice, effDate })
+      });
+    }
+  } else if (op === "delete") {
+    if (!confirm(`⚠️ Xác nhận XÓA dòng lỗi [${cleanP} - Ngày ${prodDate}]?`)) return;
+    state.scrap = state.scrap.filter(r => !(
+      r.prodDate === prodDate && cleanPart(r.partNo) === cleanP && Number(r.wc || 0) === wcNum &&
+      (!reason || String(r.reason || "").trim() === String(reason).trim())
+    ));
+
+    _perfCache.enrichedKey = "";
+    _perfCache.activeKey = "";
+    saveCache();
+    if (typeof recordIsoAudit === "function") {
+      recordIsoAudit("ISO 7.5 • Xóa dòng dữ liệu", `Xóa dòng [${cleanP}] ngày ${prodDate}`, cleanP);
+    }
+    renderAll();
+    toast(`🗑️ Đã xóa dòng [${cleanP}]!`);
+
+    if (state.gasUrl && state.gasUrl.startsWith("http")) {
+      await fetch(state.gasUrl, {
+        method: "POST", mode: "no-cors",
+        body: JSON.stringify({ action: "updateSummaryRow", op: "delete", prodDate, partNo: cleanP, wc: wcNum, reason })
+      });
+    }
+  }
+};
+
 // ==================== [BẮT ĐẦU JS 4B/30 - NHÓM 2B: REWORK HÒA VỐN TỰ ĐỘNG & XÓA HÀNG LOẠT] ====================
 function getEffectiveLaborRate(targetDate) {
   const dt = String(targetDate || "9999-12-31").slice(0, 10);
@@ -3269,8 +3352,7 @@ async function exportDeepRowsExcel() {
   XLSX.writeFile(wb, "Phan_Tich_Chi_Tiet_Su_Kien_TC01.xlsx");
 }
 // ==================== [KẾT THÚC JS 23B/30] ====================
-
-// ==================== [BẮT ĐẦU JS 24/30 - NHÓM 10B: ĐỒNG BỘ GOOGLE SHEET & ĐỒNG HỒ CÁT CHẠY] ====================
+// ==================== [BẮT ĐẦU JS 24A/30 - NHÓM 10B1: CACHE, ĐỒNG HỒ CÁT & MAP DỮ LIỆU] ====================
 function saveCache() {
   clearTimeout(window._saveCacheTimer);
   window._saveCacheTimer = setTimeout(async () => {
@@ -3324,31 +3406,37 @@ function detectMissingDateRangeInYear(yr) {
   const curYr = String(now.getFullYear());
   if (yr !== curYr) return null;
 
-  const existingDates = new Set([
-    ...state.revenue.map(r => String(r.prodDate || "").slice(0, 10)),
-    ...state.scrap.map(s => String(s.prodDate || "").slice(0, 10))
-  ].filter(d => d.startsWith(yr)));
+  const existingDates = new Set(
+    new Array()
+      .concat(state.revenue.map(r => String(r.prodDate || "").slice(0, 10)))
+      .concat(state.scrap.map(s => String(s.prodDate || "").slice(0, 10)))
+      .filter(d => d.startsWith(yr))
+  );
 
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (yesterday.getFullYear() !== Number(yr)) return null;
+  const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (String(todayDt.getFullYear()) !== yr) return null;
 
-  const startOfMonth = new Date(yesterday.getFullYear(), yesterday.getMonth(), 1);
-  const missingIso = [];
-  const cur = new Date(startOfMonth);
-  while (cur <= yesterday) {
-    if (cur.getDay() !== 0) {
-      const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
-      if (!existingDates.has(iso)) missingIso.push(iso);
+  const todayIso = `${todayDt.getFullYear()}-${String(todayDt.getMonth() + 1).padStart(2, "0")}-${String(todayDt.getDate()).padStart(2, "0")}`;
+  const scanStart = new Date(todayDt);
+  scanStart.setDate(scanStart.getDate() - 4);
+
+  const missingIso = new Array();
+  const cur = new Date(scanStart);
+  while (cur <= todayDt) {
+    const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
+    if (iso === todayIso || (cur.getDay() !== 0 && !existingDates.has(iso))) {
+      missingIso.push(iso);
     }
     cur.setDate(cur.getDate() + 1);
   }
+
   if (!missingIso.length) return null;
 
   const toDDMM = (iso) => {
     const p = iso.split("-");
     return `${p[2]}/${p[1]}/${p[0]}`;
   };
+
   return {
     count: missingIso.length,
     startDDMM: toDDMM(missingIso[0]),
@@ -3359,45 +3447,76 @@ function detectMissingDateRangeInYear(yr) {
 function applyAllPayloadToState(data) {
   if (data.master && typeof data.master === "object") {
     state.master = {
-      target: Array.isArray(data.master.target) ? data.master.target : [],
-      scrap: Array.isArray(data.master.scrap) ? data.master.scrap : [],
-      price: Array.isArray(data.master.price) ? data.master.price : []
+      target: Array.isArray(data.master.target) ? data.master.target : new Array(),
+      scrap: Array.isArray(data.master.scrap) ? data.master.scrap : new Array(),
+      price: Array.isArray(data.master.price) ? data.master.price : new Array()
     };
   }
   if (Array.isArray(data.reworks)) state.reworks = data.reworks;
   if (Array.isArray(data.laborRates) && data.laborRates.length) state.laborRates = data.laborRates;
 
-  const typeMap = new Map((state.master.scrap || []).map(s => [cleanPart(s.partNo), normGroup(s.type)]));
+  const typeMap = new Map((state.master.scrap || new Array()).map(s => [cleanPart(s.partNo), normGroup(s.type)]));
 
   if (Array.isArray(data.revenue)) {
     state.revenue = data.revenue.map((r, idx) => {
-      const dStr = parseSmartExcelDate(r.d !== undefined ? r.d : r.prodDate, "") || String(r.d || r.prodDate || "").slice(0, 10);
-      const pNo  = cleanPart(r.p !== undefined ? r.p : r.partNo);
-      const qty  = Number(r.q !== undefined ? r.q : (r.qty || 0));
-      const uPr  = lookupEffectiveUnitPrice(pNo, 0, dStr, "PRICE_ONLY");
-      const rev  = uPr > 0 ? Number((qty * uPr).toFixed(4)) : Number(r.r !== undefined ? r.r : (r.revenue || 0));
+      const rawDate = r.d !== undefined ? r.d : r.prodDate;
+      const rawPart = r.p !== undefined ? r.p : r.partNo;
+      const rawQty  = r.q !== undefined ? r.q : r.qty;
+      const rawRev  = r.r !== undefined ? r.r : r.revenue;
+      const rawType = r.t !== undefined ? r.t : r.type;
+
+      const dStr   = parseSmartExcelDate(rawDate, "") || String(rawDate || "").slice(0, 10);
+      const pNo    = cleanPart(rawPart);
+      const qty    = Number(rawQty || 0);
+      const uPr    = lookupEffectiveUnitPrice(pNo, 0, dStr, "PRICE_ONLY");
+      const rev    = uPr > 0 ? Number((qty * uPr).toFixed(4)) : Number(rawRev || 0);
       const mapped = typeMap.get(pNo);
-      const pType = (mapped && mapped !== "Other") ? mapped : normGroup(r.t !== undefined ? r.t : r.type);
-      return { key: r.key || `${dStr}_${pNo}_${qty}_${idx}`, prodDate: dStr, partNo: pNo, wo: r.wo || "", woPos: r.woPos || "", qty, revenue: rev, type: pType };
+      const pType  = (mapped && mapped !== "Other") ? mapped : normGroup(rawType);
+
+      return {
+        key: r.key || `${dStr}_${pNo}_${qty}_${idx}`,
+        prodDate: dStr,
+        partNo: pNo,
+        wo: r.wo || "",
+        woPos: r.woPos || "",
+        qty,
+        revenue: rev,
+        type: pType
+      };
     });
   }
 
   if (Array.isArray(data.scrap)) {
     state.scrap = data.scrap.map((s, idx) => {
-      const dStr = parseSmartExcelDate(s.d !== undefined ? s.d : s.prodDate, "") || String(s.d || s.prodDate || "").slice(0, 10);
-      const pNo  = cleanPart(s.p !== undefined ? s.p : s.partNo);
+      const rawDate = s.d  !== undefined ? s.d  : s.prodDate;
+      const rawPart = s.p  !== undefined ? s.p  : s.partNo;
+      const rawWc   = s.w  !== undefined ? s.w  : s.wc;
+      const rawGood = s.g  !== undefined ? s.g  : s.goodQty;
+      const rawScr  = s.s  !== undefined ? s.s  : s.scrapQty;
+      const rawCost = s.c  !== undefined ? s.c  : s.scrapCost;
+      const rawRsn  = s.rs !== undefined ? s.rs : s.reason;
+      const rawMach = s.m  !== undefined ? s.m  : s.machine;
+      const rawWk   = s.wk !== undefined ? s.wk : s.worker;
+      const rawType = s.t  !== undefined ? s.t  : s.type;
+
+      const dStr   = parseSmartExcelDate(rawDate, "") || String(rawDate || "").slice(0, 10);
+      const pNo    = cleanPart(rawPart);
       const mapped = typeMap.get(pNo);
-      const pType = (mapped && mapped !== "Other") ? mapped : normGroup(s.t !== undefined ? s.t : s.type);
+      const pType  = (mapped && mapped !== "Other") ? mapped : normGroup(rawType);
+
       return {
-        key: s.key || `${dStr}_${pNo}_${s.w || s.wc}_${idx}`,
-        prodDate: dStr, partNo: pNo, wo: s.wo || "", woPos: s.woPos || "",
-        wc: Number(s.w !== undefined ? s.w : (s.wc || 0)),
-        machine: s.m !== undefined ? s.m : (s.machine || ""),
-        worker: s.wk !== undefined ? s.wk : (s.worker || ""),
-        goodQty: Number(s.g !== undefined ? s.g : (s.goodQty || 0)),
-        scrapQty: Number(s.s !== undefined ? s.s : (s.scrapQty || 0)),
-        scrapCost: Number(s.c !== undefined ? s.c : (s.scrapCost || 0)),
-        reason: s.rs !== undefined ? s.rs : (s.reason || ""),
+        key: s.key || `${dStr}_${pNo}_${rawWc}_${idx}`,
+        prodDate: dStr,
+        partNo: pNo,
+        wo: s.wo || "",
+        woPos: s.woPos || "",
+        wc: Number(rawWc || 0),
+        machine: rawMach || "",
+        worker: rawWk || "",
+        goodQty: Number(rawGood || 0),
+        scrapQty: Number(rawScr || 0),
+        scrapCost: Number(rawCost || 0),
+        reason: rawRsn || "",
         type: pType
       };
     });
@@ -3405,6 +3524,23 @@ function applyAllPayloadToState(data) {
 
   if (Array.isArray(data.history)) state.history = data.history;
   if (Array.isArray(data.kaizens)) state.kaizens = data.kaizens;
+}
+// ==================== [KẾT THÚC JS 24A/30] ====================
+// ==================== [BẮT ĐẦU JS 24B/30 - NHÓM 10B2: TẢI SHEET CHỐNG LỖI MẠNG & ĐỒNG BỘ] ====================
+async function fetchJsonWithRetry(url, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, { method: "GET", redirect: "follow" });
+      const rawTxt = await res.text();
+      if (rawTxt.trim().startsWith("<")) {
+        throw new Error("GAS trả về HTML (kiểm tra quyền Deploy: Anyone)");
+      }
+      return JSON.parse(rawTxt);
+    } catch (err) {
+      if (attempt === retries) throw err;
+      await new Promise(r => setTimeout(r, 1500 * attempt));
+    }
+  }
 }
 
 async function syncSheet(silent = false) {
@@ -3424,13 +3560,10 @@ async function syncSheet(silent = false) {
 
   if (dot) dot.className = "dot sync";
   setSyncHourglassState(true, "Đang tải dữ liệu...");
-  if (!silent) toast("⏳ Đang đồng bộ & kiểm tra ngày thiếu...");
+  if (!silent) toast("⏳ Đang đồng bộ dữ liệu từ Google Sheet...");
 
   try {
-    const res = await fetch(`${gasUrl}${sep}action=getAll&year=${encodeURIComponent(yr)}&t=${Date.now()}`, { redirect: "follow" });
-    const rawTxt = await res.text();
-    if (rawTxt.trim().startsWith("<")) throw new Error("GAS trả về HTML (kiểm tra quyền Deploy: Anyone)");
-    const data = JSON.parse(rawTxt);
+    const data = await fetchJsonWithRetry(`${gasUrl}${sep}action=getAll&year=${encodeURIComponent(yr)}&t=${Date.now()}`, 3);
     if (data.status !== "success") throw new Error(data.message || "Lỗi server");
 
     applyAllPayloadToState(data);
@@ -3439,21 +3572,22 @@ async function syncSheet(silent = false) {
     if (!silent) {
       const gap = detectMissingDateRangeInYear(yr);
       if (gap) {
-        setSyncHourglassState(true, `Kéo bù ${gap.count} ngày...`);
-        toast(`📡 Phát hiện thiếu ${gap.count} ngày (${gap.startDDMM} → ${gap.endDDMM}), đang kéo từ Kho BI...`);
-        const biRes = await fetch(`${gasUrl}${sep}action=pullFromBiWarehouse&year=${encodeURIComponent(yr)}&startDate=${encodeURIComponent(gap.startDDMM)}&endDate=${encodeURIComponent(gap.endDDMM)}`, { redirect: "follow" });
-        const biJson = JSON.parse(await biRes.text());
-        if (biJson.status === "success") {
-          const addedTot = (biJson.revAdded || 0) + (biJson.scrAdded || 0);
-          if (addedTot > 0) {
-            setSyncHourglassState(true, "Đang cập nhật...");
-            const res2 = await fetch(`${gasUrl}${sep}action=getAll&year=${encodeURIComponent(yr)}&t=${Date.now()}`, { redirect: "follow" });
-            const data2 = JSON.parse(await res2.text());
-            if (data2.status === "success") applyAllPayloadToState(data2);
-            biPullNote = ` • Kéo bù Kho BI: +${biJson.revAdded || 0} Rev, +${biJson.scrAdded || 0} Scrap`;
-          } else {
-            biPullNote = ` • Đã gửi lệnh Kho BI tải bù ${gap.startDDMM}→${gap.endDDMM}`;
+        try {
+          setSyncHourglassState(true, `Kéo bù ${gap.startDDMM}→${gap.endDDMM}...`);
+          const biJson = await fetchJsonWithRetry(`${gasUrl}${sep}action=pullFromBiWarehouse&year=${encodeURIComponent(yr)}&startDate=${encodeURIComponent(gap.startDDMM)}&endDate=${encodeURIComponent(gap.endDDMM)}`, 2);
+          if (biJson.status === "success") {
+            const addedTot = (biJson.revAdded || 0) + (biJson.scrAdded || 0);
+            if (addedTot > 0) {
+              setSyncHourglassState(true, "Đang cập nhật...");
+              const data2 = await fetchJsonWithRetry(`${gasUrl}${sep}action=getAll&year=${encodeURIComponent(yr)}&t=${Date.now()}`, 2);
+              if (data2.status === "success") applyAllPayloadToState(data2);
+              biPullNote = ` • Kéo bù Kho BI: +${biJson.revAdded || 0} Rev, +${biJson.scrAdded || 0} Scrap`;
+            } else {
+              biPullNote = ` • Đã kiểm tra đủ tới ${gap.endDDMM}`;
+            }
           }
+        } catch (biErr) {
+          biPullNote = " • (Kho BI đang bận, giữ nguyên dữ liệu Sheet)";
         }
       }
     }
@@ -3477,7 +3611,43 @@ async function syncSheet(silent = false) {
     _isSyncingNow = false;
   }
 }
-// ==================== [KẾT THÚC JS 24/30] ====================
+// ==================== [KẾT THÚC JS 24B/30] ====================
+// ==================== [BẮT ĐẦU JS 25/30 - NHÓM 10B: XUẤT BÁO CÁO EXCEL] ====================
+async function exportLeanSixSigmaExcel() {
+  await ensureXlsxLoaded();
+  const { yr, mo, revA, scrA } = getActiveData();
+  const m = computeLeanSixSigmaMetrics(revA, scrA);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+    { "Chỉ số": "Mức Sigma", "Giá trị": `${m.sigma.toFixed(2)} σ` },
+    { "Chỉ số": "FTY (%)", "Giá trị": `${m.fty.toFixed(2)}%` },
+    { "Chỉ số": "DPMO / IPPM", "Giá trị": m.dpmo },
+    { "Chỉ số": "COPQ ($)", "Giá trị": Number(m.totS.toFixed(2)) }
+  ]), "1_Tong_Quan_LSS");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.paretoArr), "2_Pareto_80_20");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.rpnList.map(p => ({ Part: p.partNo, Project: p.project, RPN: p.rpn, Cost: p.cost }))), "3_FMEA_RPN");
+  XLSX.writeFile(wb, `Lean_Six_Sigma_TC01_${yr}_${mo}.xlsx`);
+  toast("📥 Đã xuất báo cáo Excel Lean Six Sigma!");
+}
+
+async function exportIsoManagementReviewExcel() {
+  await ensureXlsxLoaded();
+  const { yr, revA, scrA } = getActiveData();
+  const lss = computeLeanSixSigmaMetrics(revA, scrA);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+    { "Điều khoản ISO 9001 ĐK 9.3": "Doanh thu ($)", "Kết quả": Number(lss.totR.toFixed(2)) },
+    { "Điều khoản ISO 9001 ĐK 9.3": "COPQ ($)", "Kết quả": Number(lss.totS.toFixed(2)) },
+    { "Điều khoản ISO 9001 ĐK 9.3": "Sigma Level", "Kết quả": `${lss.sigma.toFixed(2)} σ` },
+    { "Điều khoản ISO 9001 ĐK 9.3": "Tổng phiếu 8D", "Kết quả": state.kaizens.length }
+  ]), "Management_Review_9_3");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.kaizens), "Ho_So_8D");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.auditLogs), "Audit_Trail_Log");
+  XLSX.writeFile(wb, `ISO_9001_Management_Review_TC01_${yr}.xlsx`);
+  recordIsoAudit("ISO 9.3 • Management Review", "Xuất hồ sơ Xem xét của Lãnh đạo (.xlsx)", `Năm ${yr}`);
+  toast("📑 Đã xuất hồ sơ ISO Management Review!");
+}
+// ==================== [KẾT THÚC JS 25/30] ====================
 
 
 // ==================== [BẮT ĐẦU JS 26/30 - NHÓM 11A: LAZY RENDER SIÊU NHANH THEO TAB] ====================
