@@ -1085,3 +1085,16 @@ body:not(.light-theme) table tbody tr:nth-child(even) { background: rgba(255, 25
   .chart-area { height: 210px !important; }
 }
 /* ==================== [KẾT THÚC CSS 6C/6] ==================== */
+@keyframes tc01HourglassFlip {
+  0%   { transform: rotate(0deg); }
+  45%  { transform: rotate(180deg); }
+  50%  { transform: rotate(180deg); }
+  95%  { transform: rotate(360deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.tc01-hourglass-spin {
+  display: inline-block;
+  animation: tc01HourglassFlip 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center;
+}
